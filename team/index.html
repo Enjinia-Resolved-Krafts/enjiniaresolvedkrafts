@@ -89,6 +89,21 @@
   .slot.hour{font-weight:700}
   .slot.on{background:var(--sel);border-color:var(--sel);color:#fff}
   .slot:hover{border-color:var(--free)}
+  .multi{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+  .multi .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+  button.chip.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+  .calnav{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:13px;color:var(--muted)}
+  .calnav button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:3px 10px;cursor:pointer}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;user-select:none;touch-action:none;max-width:460px}
+  .cal .h{font-size:11px;color:var(--muted);text-align:center;padding-bottom:2px}
+  .cal .d{border:1px solid var(--slotb);border-radius:8px;padding:7px 0;text-align:center;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.15}
+  .cal .d small{display:block;font-size:10px;color:var(--muted)}
+  .cal .d.on{background:var(--sel);border-color:var(--sel);color:#fff}
+  .cal .d.on small{color:#fff}
+  .cal .d.cur{background:var(--sel);border-color:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--accent) inset;cursor:default}
+  .cal .d.cur small{color:#fff}
+  .cal .d.off{opacity:.3;cursor:default}
+  .msum{font-size:13px;margin:8px 0 0;color:var(--ink)}
   .summary{font-size:14px;margin:4px 0 12px;min-height:21px}
   .summary b{color:var(--free)}
   .status{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
@@ -265,9 +280,25 @@
       <div class="row">
         <input id="notes" placeholder="Note (optional) – e.g. Free for calls only" style="flex:1;min-width:200px" maxlength="300">
       </div>
+      <div class="multi">
+        <div class="row">
+          <span class="lbl">Also post for:</span>
+          <button class="chip" id="mpTom" onclick="preset('tom')">Tomorrow</button>
+          <button class="chip" id="mpWeek" onclick="preset('week')">Rest of this week</button>
+          <button class="chip" id="mp7" onclick="preset('7')">Next 7 days</button>
+          <button class="chip" id="mpPick" onclick="togglePicker()">Pick dates…</button>
+        </div>
+        <div id="picker" class="hidden">
+          <div class="calnav"><button onclick="calMove(-1)" aria-label="Earlier">‹</button><span id="calLbl"></span><button onclick="calMove(1)" aria-label="Later">›</button>
+            <span class="spacer"></span><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="skipSun" onchange="skipSunChanged()"> Skip Sundays</label></div>
+          <div class="cal" id="cal"></div>
+          <p class="sub" style="margin:6px 0 0">Tap days, or drag across to select a range. Tap again to remove.</p>
+        </div>
+        <p class="msum" id="msum"></p>
+      </div>
       <div class="row" style="margin-top:12px">
         <button class="b pri" id="btnSave" onclick="save()">Save availability</button>
-        <button class="b warn" onclick="notAvailable()">Not available this day</button>
+        <button class="b warn" id="btnNot" onclick="notAvailable()">Not available this day</button>
         <span class="spacer"></span>
         <button class="b ghost hidden" id="btnRemove" onclick="removePosting()">Remove my posting</button>
       </div>
@@ -520,6 +551,7 @@ function showTab(t){
 function setDate(ds){
   if (dirty && !confirm('You have unsaved availability changes. Discard them?')) { $('date').value = curDate; return; }
   curDate = ds; $('date').value = ds;
+  extra.clear(); calStart = weekStart(ds); multiChanged();
   $('dateLabel').textContent = niceDate(ds, {year:'numeric'});
   $('segToday').classList.toggle('on', ds === boot.today);
   $('segTom').classList.toggle('on', ds === addDays(boot.today, 1));
@@ -573,7 +605,9 @@ function summarize(){
   else if (mine && mine.posted) { st.className = 'status st-free'; st.textContent = 'Posted'; }
   else { st.className = 'status st-none'; st.textContent = me() ? 'Not posted' : 'Select your name'; }
   $('btnRemove').classList.toggle('hidden', !(mine && mine.posted));
-  $('btnSave').textContent = mine && mine.posted && !mine.notAvailable ? 'Update availability' : 'Save availability';
+  var n = typeof extra !== 'undefined' ? allDates().length : 1;
+  $('btnSave').textContent = n > 1 ? 'Save availability for ' + n + ' days' : (mine && mine.posted && !mine.notAvailable ? 'Update availability' : 'Save availability');
+  $('btnNot').textContent = n > 1 ? 'Not available these ' + n + ' days' : 'Not available this day';
 }
 function applyMine(){
   sel.clear(); $('notes').value = '';
@@ -584,21 +618,96 @@ function applyMine(){
   if (mine && mine.notes.length) $('notes').value = mine.notes.filter(function(n){ return !/^not available today$/i.test(n); }).join('; ');
   dirty = false; paintSlots(); summarize();
 }
+/* ---------- several days at once ---------- */
+var extra = new Set(), calStart = null, calDrag = null;
+function dow(ds){ var p = ds.split('-').map(Number); return new Date(Date.UTC(p[0], p[1]-1, p[2])).getUTCDay(); }   // 0 = Sun
+function weekStart(ds){ return addDays(ds, -((dow(ds) + 6) % 7)); }   // Monday
+function allDates(){ return [curDate].concat(Array.from(extra).filter(function(d){ return d !== curDate; }).sort()); }
+function addExtra(d){ if (d > curDate && d >= boot.today && !($('skipSun').checked && dow(d) === 0)) extra.add(d); }
+function preset(k){
+  var add = [];
+  if (k === 'tom') add = [addDays(curDate, 1)];
+  else if (k === 'week') { var n = (7 - dow(curDate)) % 7; for (var i = 1; i <= n; i++) add.push(addDays(curDate, i)); if (!n) { toast('This day is already the end of the week (Sunday).'); return; } }
+  else if (k === '7') for (var j = 1; j <= 6; j++) add.push(addDays(curDate, j));
+  var allOn = add.every(function(d){ return extra.has(d) || ($('skipSun').checked && dow(d) === 0); });
+  add.forEach(function(d){ if (allOn) extra.delete(d); else addExtra(d); });
+  multiChanged();
+}
+function togglePicker(){ var p = $('picker'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) { calStart = calStart || weekStart(curDate); renderCal(); } multiChanged(); }
+function calMove(n){ var s = addDays(calStart, n * 7); if (s < weekStart(boot.today)) return; calStart = s; renderCal(); }
+function skipSunChanged(){ if ($('skipSun').checked) Array.from(extra).forEach(function(d){ if (dow(d) === 0) extra.delete(d); }); multiChanged(); }
+function renderCal(){
+  if (!calStart) return;
+  var h = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){ return '<div class="h">' + x + '</div>'; }).join('');
+  var cells = [];
+  for (var i = 0; i < 21; i++) {
+    var d = addDays(calStart, i), cls = 'd', p = d.split('-');
+    if (d === curDate) cls += ' cur'; else if (d < curDate || d < boot.today) cls += ' off'; else if (extra.has(d)) cls += ' on';
+    var mon = (i === 0 || p[2] === '01') ? niceDate(d, {weekday: undefined, day: undefined, month: 'short'}) : '&nbsp;';
+    cells.push('<div class="' + cls + '" data-d="' + d + '">' + (+p[2]) + '<small>' + mon + '</small></div>');
+  }
+  $('cal').innerHTML = h + cells.join('');
+  $('calLbl').textContent = niceDate(calStart, {year: undefined}) + ' – ' + niceDate(addDays(calStart, 20), {year: undefined});
+}
+function calCell(e){ var el = e.target.closest ? e.target.closest('.d') : null; return el && !el.classList.contains('off') && !el.classList.contains('cur') ? el.dataset.d : null; }
+function calApply(d){ if (calDrag) addExtra(d); else extra.delete(d); multiChanged(); }
+function wireCal(){
+  var c = $('cal');
+  c.addEventListener('pointerdown', function(e){ var d = calCell(e); if (!d) return; calDrag = !extra.has(d); if (calDrag && $('skipSun').checked && dow(d) === 0) { toast('"Skip Sundays" is on.'); calDrag = null; return; } calApply(d); });
+  c.addEventListener('pointermove', function(e){
+    if (calDrag === null) return;
+    var el = document.elementFromPoint(e.clientX, e.clientY); if (!el || !el.closest) return;
+    var cell = el.closest('.d'); if (!cell || cell.classList.contains('off') || cell.classList.contains('cur')) return;
+    var d = cell.dataset.d; if (extra.has(d) !== calDrag) calApply(d);
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){ window.addEventListener(ev, function(){ calDrag = null; }); });
+}
+function multiChanged(){
+  if (extra.size > 30) { Array.from(extra).sort().slice(30).forEach(function(d){ extra.delete(d); }); toast('You can post up to 31 days at a time.', true); }
+  var ds = allDates(), n = ds.length;
+  $('mpPick').classList.toggle('on', !$('picker').classList.contains('hidden'));
+  ['mpTom','mpWeek','mp7'].forEach(function(id){ $(id).classList.remove('on'); });
+  if (extra.has(addDays(curDate, 1))) $('mpTom').classList.add('on');
+  renderCal();
+  $('msum').innerHTML = n > 1
+    ? 'Will apply to <b>' + n + ' days</b>: ' + ranges(ds) +
+      '. <span style="color:var(--muted)">Replaces anything already posted on those days.</span> <a href="#" onclick="clearExtra();return false">Clear</a>'
+    : '';
+  summarize();
+}
+function ranges(ds){
+  var out = [], a = ds[0], b = ds[0];
+  for (var i = 1; i <= ds.length; i++) {
+    if (i < ds.length && ds[i] === addDays(b, 1)) { b = ds[i]; continue; }
+    out.push(a === b ? niceDate(a) : niceDate(a) + ' – ' + niceDate(b));
+    if (i < ds.length) { a = b = ds[i]; }
+  }
+  return out.join(', ');
+}
+function clearExtra(){ extra.clear(); multiChanged(); }
+function savedMsg(d, what){
+  var n = (d.saved || [curDate]).length;
+  if (n < 2) return null;
+  var r = (d.replaced || []).filter(function(x){ return x !== curDate; });
+  return what + ' for ' + n + ' days' + (r.length ? ' (replaced your earlier posting on ' + r.map(function(x){ return niceDate(x); }).join(', ') + ')' : '') + '.';
+}
 function thanks(){ return (me() ? me() + ', t' : 'T') + boot.thanks.slice(1); }
 function save(){
   if (!me()) { toast('Select your name at the top first.', true); return; }
   var ws = windowsFromSel();
   if (!ws.length) { toast('Select at least one time slot, or tap "Not available this day".', true); return; }
   busy(true);
-  call('saveAvailability', {member: me(), date: curDate, windows: ws, notes: $('notes').value})
-    .then(function(d){ busy(false); day = d; dirty = false; applyMine(); renderTeam(); toast(thanks()); })
+  call('saveAvailability', {member: me(), date: curDate, dates: allDates(), windows: ws, notes: $('notes').value})
+    .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Saved'); extra.clear(); multiChanged(); applyMine(); renderTeam(); toast(m ? m + ' ' + thanks() : thanks()); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
 function notAvailable(){
   if (!me()) { toast('Select your name at the top first.', true); return; }
+  var ds = allDates();
+  if (ds.length > 1 && !confirm('Mark yourself "Not available" on ' + ds.length + ' days (' + niceDate(ds[0]) + ' – ' + niceDate(ds[ds.length-1]) + ')?')) return;
   busy(true);
-  call('markNotAvailable', {member: me(), date: curDate, notes: $('notes').value})
-    .then(function(d){ busy(false); day = d; dirty = false; applyMine(); renderTeam(); toast(thanks()); })
+  call('markNotAvailable', {member: me(), date: curDate, dates: ds, notes: $('notes').value})
+    .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Marked not available'); extra.clear(); multiChanged(); applyMine(); renderTeam(); toast(m || thanks()); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
 function removePosting(){
@@ -888,6 +997,7 @@ document.querySelectorAll('.theme button').forEach(function(b){ b.addEventListen
 setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 
 window.addEventListener('beforeunload', function(e){ if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+wireCal();
 $('lgEmail').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendCode(); });
 $('lgCode').addEventListener('keydown', function(e){ if (e.key === 'Enter') checkCode(); });
 $('lgCode').addEventListener('input', function(){ var v = this.value.replace(/\D/g, '').slice(0, 6); if (v !== this.value) this.value = v; if (v.length === 6) checkCode(); });
