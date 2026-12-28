@@ -898,9 +898,9 @@ function renderWork(){
     var day = localYmd(SESSION.start) === localYmd(Date.now()) ? '' : niceDate(localYmd(SESSION.start)) + ' ';
     $('wsText').innerHTML = '<span class="wsdot"></span>Working since <b>' + day + hhmm(minOf(SESSION.start)) + '</b> · ' + durTxt(mins);
   } else $('wsText').textContent = 'Tap "Start work" when you begin working for ERK.';
-  var w = (boot && boot.admin && boot.working) || [];
-  $('wsTeam').classList.toggle('hidden', !w.length);
-  $('wsTeam').textContent = w.length ? 'Working now: ' + w.map(function(x){ return x.name + ' (since ' + hhmm(minOf(x.start)) + (localYmd(x.start) !== localYmd(Date.now()) ? ', ' + niceDate(localYmd(x.start)) : '') + ')'; }).join(', ') : '';
+  var w = (boot && boot.working) || [];
+  $('wsTeam').classList.remove('hidden');
+  $('wsTeam').innerHTML = w.length ? '<span class="wsdot"></span>Working now: ' + w.map(function(x){ return esc(x.name === me() ? x.name + ' (you)' : x.name) + ' <span style="color:var(--muted)">since ' + hhmm(minOf(x.start)) + (localYmd(x.start) !== localYmd(Date.now()) ? ', ' + niceDate(localYmd(x.start)) : '') + '</span>'; }).join(' · ') : 'Nobody is working right now.';
   clearInterval(wsTimer); if (on) wsTimer = setInterval(renderWork, 30000);
 }
 function sessionCheck(){
@@ -912,7 +912,9 @@ function sessionCheck(){
 function startWork(){
   busy(true);
   call('startWork').then(function(r){
-    busy(false); SESSION = { start: r.start }; renderWork();
+    busy(false); SESSION = { start: r.start };
+    boot.working = (boot.working || []).filter(function(x){ return x.name !== me(); }).concat([{ name: me(), start: r.start }]).sort(function(a, b){ return a.start - b.start; });
+    renderWork();
     toast('Work started at ' + hhmm(minOf(r.start)) + '. Tap "Finish work" when you\'re done. We\'ll email a reminder every 2 hours.');
   }).catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
@@ -999,17 +1001,24 @@ function submitFinish(){
   var err = finCheck(); $('finErr').textContent = err; if (err) return;
   busy(true);
   call('finishWork', { entries: finEntries() }).then(function(r){
-    busy(false); SESSION = null; finForced = false; $('finModal').classList.add('hidden'); renderWork();
+    busy(false); SESSION = null; finForced = false; $('finModal').classList.add('hidden'); dropMe(); renderWork();
     if (r.logs) renderLogs(r.logs);
     toast('Work session finished and ' + r.count + (r.count > 1 ? ' entries' : ' entry') + ' logged. Thank you, ' + me() + '! 🙏');
     call('getBootstrap').then(function(b){ boot.pending = b.pending; boot.done = b.done; boot.working = b.working; fillPending(); renderWork(); }).catch(function(){});
     if (signingOut) { signingOut = false; setTimeout(doSignOut, 400); }
   }).catch(function(e){ busy(false); $('finErr').textContent = errMsg(e); });
 }
+function dropMe(){ boot.working = (boot.working || []).filter(function(x){ return x.name !== me(); }); }
+function refreshWorking(){
+  if (!TOKEN || !boot || document.hidden) return;
+  call('getWorking').then(function(w){ boot.working = w; renderWork(); }).catch(function(){});
+}
+setInterval(refreshWorking, 120000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) refreshWorking(); });
 function discardWork(){
   if (!confirm('Discard this work session? Nothing will be logged.')) return;
   busy(true);
-  call('discardWork').then(function(){ busy(false); SESSION = null; finForced = false; $('finModal').classList.add('hidden'); renderWork(); toast('Session discarded.'); })
+  call('discardWork').then(function(){ busy(false); SESSION = null; finForced = false; $('finModal').classList.add('hidden'); dropMe(); renderWork(); toast('Session discarded.'); })
     .catch(function(e){ busy(false); $('finErr').textContent = errMsg(e); });
 }
 
