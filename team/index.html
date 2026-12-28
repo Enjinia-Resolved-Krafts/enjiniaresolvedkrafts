@@ -277,9 +277,6 @@
       <div class="addrange">Or add a range: <select id="rFrom"></select> to <select id="rTo"></select>
         <button class="chip" onclick="addRange()">+ Add</button></div>
       <p class="summary" id="summary"></p>
-      <div class="row">
-        <input id="notes" placeholder="Note (optional) – e.g. Free for calls only" style="flex:1;min-width:200px" maxlength="300">
-      </div>
       <div class="multi">
         <div class="row">
           <span class="lbl">Also post for:</span>
@@ -610,12 +607,11 @@ function summarize(){
   $('btnNot').textContent = n > 1 ? 'Not available these ' + n + ' days' : 'Not available this day';
 }
 function applyMine(){
-  sel.clear(); $('notes').value = '';
+  sel.clear();
   var mine = day && me() ? day.data[me()] : null;
   if (mine && !mine.notAvailable) {
     SLOTS.forEach(function(s, i){ if (mine.windows.some(function(w){ return overlap(w, s) >= 15; })) sel.add(i); });
   }
-  if (mine && mine.notes.length) $('notes').value = mine.notes.filter(function(n){ return !/^not available today$/i.test(n); }).join('; ');
   dirty = false; paintSlots(); summarize();
 }
 /* ---------- several days at once ---------- */
@@ -697,7 +693,7 @@ function save(){
   var ws = windowsFromSel();
   if (!ws.length) { toast('Select at least one time slot, or tap "Not available this day".', true); return; }
   busy(true);
-  call('saveAvailability', {member: me(), date: curDate, dates: allDates(), windows: ws, notes: $('notes').value})
+  call('saveAvailability', {member: me(), date: curDate, dates: allDates(), windows: ws, notes: ''})
     .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Saved'); extra.clear(); multiChanged(); applyMine(); renderTeam(); toast(m ? m + ' ' + thanks() : thanks()); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
@@ -706,7 +702,7 @@ function notAvailable(){
   var ds = allDates();
   if (ds.length > 1 && !confirm('Mark yourself "Not available" on ' + ds.length + ' days (' + niceDate(ds[0]) + ' – ' + niceDate(ds[ds.length-1]) + ')?')) return;
   busy(true);
-  call('markNotAvailable', {member: me(), date: curDate, dates: ds, notes: $('notes').value})
+  call('markNotAvailable', {member: me(), date: curDate, dates: ds, notes: ''})
     .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Marked not available'); extra.clear(); multiChanged(); applyMine(); renderTeam(); toast(m || thanks()); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
@@ -739,7 +735,7 @@ function renderTeam(){
   rows.forEach(function(r){
     var total = r.windows.reduce(function(a, w){ return a + w[1] - w[0]; }, 0) / 60;
     var cls = (r.notAvailable ? 'no ' : '') + (r.name === me() ? 'me' : '');
-    h += '<tr class="'+cls+'"><td class="name" title="'+esc(r.notes.join('; '))+'">' + esc(r.name) + '</td>';
+    h += '<tr class="'+cls+'"><td class="name">' + esc(r.name) + '</td>';
     SLOTS.forEach(function(s, i){
       var f = r.notAvailable ? 0 : r.windows.reduce(function(a, w){ return a + overlap(w, s); }, 0);
       if (f >= 30) counts[i]++;
