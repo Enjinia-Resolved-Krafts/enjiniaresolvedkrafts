@@ -189,15 +189,6 @@
   .modal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;z-index:60;overflow:auto}
   .mbox{background:var(--card);border-radius:14px;max-width:540px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
   .mbox h2{margin:0 0 4px;font-size:17px}
-  .wsbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
-  .wsbar.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
-  .wsin{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .wsdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sel);margin-right:6px;animation:wsp 1.6s infinite}
-  @keyframes wsp{50%{opacity:.35}}
-  #wsText{font-size:14px}
-  .finrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
-  .finrow .rh{display:flex;align-items:center;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
-  .finrow .rh a{margin-left:auto;font-weight:400}
   .att{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .att label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer;background:var(--card)}
   .att label.free{border-color:var(--partc);background:var(--part)}
@@ -243,15 +234,6 @@
 </header>
 
 <main>
-  <div id="wsBar" class="wsbar hidden">
-    <div class="wsin">
-      <span id="wsText">You haven't started work.</span>
-      <span class="spacer"></span>
-      <button class="b navy" id="wsStart" onclick="startWork()">▶ Start work</button>
-      <button class="b pri hidden" id="wsFinish" onclick="openFinish(false)">■ Finish work</button>
-    </div>
-    <p class="sub hidden" id="wsTeam" style="margin:6px 0 0"></p>
-  </div>
   <!-- ================= SIGN IN ================= -->
   <section id="pageLogin" class="hidden">
     <div class="card login">
@@ -404,27 +386,6 @@
   </section>
 </main>
 
-<div id="finModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="finTitle">
-  <div class="mbox">
-    <h2 id="finTitle">Finish work</h2>
-    <p class="sub" id="finSub"></p>
-    <div class="grid2">
-      <label class="f">Started<input id="finStart" disabled></label>
-      <label class="f" id="finEndLbl">Finished at<input type="time" id="finEnd" onchange="finEndChanged()"></label>
-    </div>
-    <div id="finRows"></div>
-    <div class="row" style="margin-top:10px"><button class="chip" onclick="addFinRow()">+ Split into another task</button></div>
-    <p class="msum" id="finSum"></p>
-    <p class="lgerr" id="finErr"></p>
-    <div class="row" style="margin-top:12px;justify-content:flex-end">
-      <button class="b ghost hidden" id="finDiscard" onclick="discardWork()">Discard (started by mistake)</button>
-      <span class="spacer"></span>
-      <button class="b ghost" id="finLater" onclick="closeFinish()">Not yet</button>
-      <button class="b navy" onclick="submitFinish()">Save &amp; finish</button>
-    </div>
-  </div>
-</div>
-
 <div id="meetModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle" onclick="if(event.target===this)closeMeet()">
   <div class="mbox">
     <div id="mForm">
@@ -521,7 +482,6 @@ function start(){
     greet();
     setDate(b.today);
     loadLogs();
-    sessionCheck();
   }).catch(function(e){
     busy(false);
     var m = errMsg(e);
@@ -536,8 +496,7 @@ var lgEmailV = '';
 function showLogin(msg){
   try { localStorage.removeItem('erk_token'); } catch(e){}
   TOKEN = null;
-  ['pageAvail','pageLog','pageTasks','wsBar'].forEach(function(id){ $(id).classList.add('hidden'); });
-  $('finModal').classList.add('hidden'); SESSION = null; signingOut = false;
+  ['pageAvail','pageLog','pageTasks'].forEach(function(id){ $(id).classList.add('hidden'); });
   document.querySelector('nav').classList.add('hidden'); $('soLink').classList.add('hidden');
   $('member').innerHTML = ''; $('hello').textContent = 'Availability & work log';
   $('pageLogin').classList.remove('hidden');
@@ -547,7 +506,7 @@ function showLogin(msg){
   setTimeout(function(){ $('lgEmail').focus(); }, 50);
 }
 function showApp(){
-  $('pageLogin').classList.add('hidden'); $('wsBar').classList.remove('hidden');
+  $('pageLogin').classList.add('hidden');
   document.querySelector('nav').classList.remove('hidden'); $('soLink').classList.remove('hidden');
   showTab('avail');
 }
@@ -576,7 +535,6 @@ function checkCode(){
 }
 function lgBack(){ $('lgErr').textContent = ''; $('lgStep2').classList.add('hidden'); $('lgStep1').classList.remove('hidden'); $('lgEmail').focus(); }
 function doSignOut(){
-  if (SESSION) { signingOut = true; toast('Please finish your work session before signing out.', true); openFinish(true); return; }
   if (!confirm('Sign out of the ERK Team app on this device?')) return;
   var t = TOKEN; raw('signOut', t).catch(function(){});
   showLogin('You have signed out.');
@@ -881,145 +839,6 @@ function renderTasks(mine, other){
       [p.assigned !== me() ? (p.assigned || 'Unassigned') : '', p.project, 'Completed ' + niceDate(p.completedOn), p.logged ? fmtH(p.logged) + ' logged' : ''].filter(Boolean).map(esc).join(' · ') +
       '</div></div><div class="tact">' + (canEdit(p) ? '<button class="b sm" onclick="reopen(' + boot.done.indexOf(p) + ')">Reopen</button>' : '') + '</div></li>';
   }).join('');
-}
-
-/* ---------- work sessions ---------- */
-var SESSION = null, wsTimer = null, signingOut = false, finForced = false;
-function pad2(n){ return (n < 10 ? '0' : '') + n; }
-function localYmd(ms){ var d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-function minOf(ms){ var d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); }
-function durTxt(mins){ var h = Math.floor(mins / 60), m = mins % 60; return (h ? h + ' h ' : '') + m + ' min'; }
-function renderWork(){
-  var on = !!SESSION;
-  $('wsBar').classList.toggle('on', on);
-  $('wsStart').classList.toggle('hidden', on); $('wsFinish').classList.toggle('hidden', !on);
-  if (on) {
-    var mins = Math.max(0, Math.floor((Date.now() - SESSION.start) / 60000));
-    var day = localYmd(SESSION.start) === localYmd(Date.now()) ? '' : niceDate(localYmd(SESSION.start)) + ' ';
-    $('wsText').innerHTML = '<span class="wsdot"></span>Working since <b>' + day + hhmm(minOf(SESSION.start)) + '</b> · ' + durTxt(mins);
-  } else $('wsText').textContent = 'Tap "Start work" when you begin working for ERK.';
-  var w = (boot && boot.working) || [];
-  $('wsTeam').classList.remove('hidden');
-  $('wsTeam').innerHTML = w.length ? '<span class="wsdot"></span>Working now: ' + w.map(function(x){ return esc(x.name === me() ? x.name + ' (you)' : x.name) + ' <span style="color:var(--muted)">since ' + hhmm(minOf(x.start)) + (localYmd(x.start) !== localYmd(Date.now()) ? ', ' + niceDate(localYmd(x.start)) : '') + '</span>'; }).join(' · ') : 'Nobody is working right now.';
-  clearInterval(wsTimer); if (on) wsTimer = setInterval(renderWork, 30000);
-}
-function sessionCheck(){
-  SESSION = boot.session || null; renderWork();
-  if (!SESSION) return;
-  var stale = localYmd(SESSION.start) !== localYmd(Date.now()) || Date.now() - SESSION.start > 12 * 36e5;
-  if (stale) openFinish(true);
-}
-function startWork(){
-  busy(true);
-  call('startWork').then(function(r){
-    busy(false); SESSION = { start: r.start };
-    boot.working = (boot.working || []).filter(function(x){ return x.name !== me(); }).concat([{ name: me(), start: r.start }]).sort(function(a, b){ return a.start - b.start; });
-    renderWork();
-    toast('Work started at ' + hhmm(minOf(r.start)) + '. Tap "Finish work" when you\'re done. We\'ll email a reminder every 2 hours.');
-  }).catch(function(e){ busy(false); toast(errMsg(e), true); });
-}
-function finRowHtml(i){
-  var cats = '<option value="">—</option>' + boot.categories.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
-  var sts = '<option value="">—</option>' + boot.statuses.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
-  var mine = boot.pending.filter(function(p){ return p.assigned === me(); }), other = boot.pending.filter(function(p){ return p.assigned !== me(); });
-  function o(a){ return a.map(function(p){ return '<option value="' + esc(p.task) + '">' + esc(p.task) + (p.assigned && p.assigned !== me() ? ' · ' + esc(p.assigned) : '') + '</option>'; }).join(''); }
-  var pend = '<option value="">— Not a pending task —</option>' + (mine.length ? '<optgroup label="Assigned to you">' + o(mine) + '</optgroup>' : '') + (other.length ? '<optgroup label="Other open tasks">' + o(other) + '</optgroup>' : '');
-  return '<div class="finrow" data-i="' + i + '"><div class="rh">Task ' + (i + 1) + (i ? '<a href="#" onclick="delFinRow(this);return false">Remove</a>' : '') + '</div><div class="grid2">' +
-    '<label class="f span2">What did you work on?<textarea class="fTask" rows="2" maxlength="500" placeholder="e.g. Designed the New Year poster"></textarea></label>' +
-    '<label class="f">From<input type="time" class="fFrom" onchange="finSummary()"></label><label class="f">To<input type="time" class="fTo" onchange="finSummary()"></label>' +
-    '<label class="f">Project<input class="fProj" list="projList" maxlength="120"></label><label class="f">Category<select class="fCat">' + cats + '</select></label>' +
-    '<label class="f">Pending task<select class="fPend" onchange="finPendChanged(this)">' + pend + '</select></label><label class="f">Status<select class="fStat">' + sts + '</select></label>' +
-    '</div></div>';
-}
-function finPendChanged(sel){
-  var p = boot.pending.filter(function(x){ return x.task === sel.value; })[0], row = sel.closest('.finrow'); if (!p) return;
-  var pr = row.querySelector('.fProj'), ca = row.querySelector('.fCat');
-  if (p.project && !pr.value.trim()) pr.value = p.project;
-  if (p.category && boot.categories.indexOf(p.category) >= 0 && !ca.value) ca.value = p.category;
-}
-function openFinish(forced){
-  if (!SESSION) return;
-  finForced = !!forced;
-  var sd = localYmd(SESSION.start), today = sd === localYmd(Date.now()), startM = minOf(SESSION.start);
-  $('finStart').value = (today ? '' : niceDate(sd) + ', ') + hhmm(startM);
-  $('finSub').textContent = forced
-    ? (signingOut ? 'Please log your work before signing out.' : 'You started work on ' + niceDate(sd) + ' at ' + hhmm(startM) + ' and didn\'t finish. Please tell us when you stopped and what you did.')
-    : 'Log what you did in this session. Split it if you worked on more than one task.';
-  $('finEndLbl').firstChild.textContent = today ? 'Finished at' : 'When did you stop on ' + niceDate(sd) + '?';
-  var endM = Math.min(minOf(Date.now()), 1439);
-  $('finEnd').value = today && endM > startM ? hhmm(endM) : '';
-  $('finRows').innerHTML = finRowHtml(0);
-  var r = $('finRows').querySelector('.finrow');
-  r.querySelector('.fFrom').value = hhmm(startM); r.querySelector('.fTo').value = $('finEnd').value;
-  $('finLater').classList.toggle('hidden', finForced);
-  $('finDiscard').classList.toggle('hidden', Date.now() - SESSION.start > 15 * 60000);
-  $('finErr').textContent = ''; finSummary();
-  $('finModal').classList.remove('hidden');
-  setTimeout(function(){ ($('finEnd').value ? r.querySelector('.fTask') : $('finEnd')).focus(); }, 50);
-}
-function closeFinish(){ if (finForced) return; $('finModal').classList.add('hidden'); }
-function finEndChanged(){
-  var rows = $('finRows').querySelectorAll('.finrow'); if (rows.length) rows[rows.length - 1].querySelector('.fTo').value = $('finEnd').value; finSummary();
-}
-function addFinRow(){
-  var rows = $('finRows').querySelectorAll('.finrow'); if (rows.length >= 10) { toast('Up to 10 tasks per session.', true); return; }
-  var last = rows[rows.length - 1], a = tmin(last.querySelector('.fFrom').value), b = tmin(last.querySelector('.fTo').value);
-  $('finRows').insertAdjacentHTML('beforeend', finRowHtml(rows.length));
-  var nr = $('finRows').lastElementChild;
-  if (a !== null && b !== null && b - a >= 30) { var mid = a + Math.round((b - a) / 2 / 15) * 15; last.querySelector('.fTo').value = hhmm(mid); nr.querySelector('.fFrom').value = hhmm(mid); nr.querySelector('.fTo').value = hhmm(b); }
-  else if (b !== null) nr.querySelector('.fFrom').value = hhmm(b);
-  finSummary(); nr.querySelector('.fTask').focus();
-}
-function delFinRow(a){ a.closest('.finrow').remove(); Array.prototype.forEach.call($('finRows').querySelectorAll('.finrow .rh'), function(h, i){ h.firstChild.textContent = 'Task ' + (i + 1); }); finSummary(); }
-function finEntries(){
-  return Array.prototype.map.call($('finRows').querySelectorAll('.finrow'), function(r){
-    return { task: r.querySelector('.fTask').value.trim(), start: tmin(r.querySelector('.fFrom').value), end: tmin(r.querySelector('.fTo').value),
-      project: r.querySelector('.fProj').value.trim(), category: r.querySelector('.fCat').value, pending: r.querySelector('.fPend').value, status: r.querySelector('.fStat').value, remarks: '' };
-  });
-}
-function finSummary(){
-  var en = finEntries(), tot = en.reduce(function(t, x){ return t + (x.start !== null && x.end !== null && x.end > x.start ? x.end - x.start : 0); }, 0);
-  var s = minOf(SESSION.start), e = tmin($('finEnd').value);
-  $('finSum').innerHTML = e !== null && e > s ? 'Session: <b>' + durTxt(e - s) + '</b> · logged: <b>' + durTxt(tot) + '</b>' + (tot < e - s ? ' <span style="color:var(--muted)">(the rest counts as breaks)</span>' : '') : '';
-}
-function finCheck(){
-  var s = minOf(SESSION.start), e = tmin($('finEnd').value), en = finEntries();
-  if (e === null) return 'Please enter when you finished.';
-  if (e <= s) return 'The finish time must be after you started (' + hhmm(s) + ').';
-  if (localYmd(SESSION.start) === localYmd(Date.now()) && e > minOf(Date.now()) + 1) return 'The finish time can\'t be in the future.';
-  for (var i = 0; i < en.length; i++) {
-    var x = en[i], n = en.length > 1 ? ' (task ' + (i + 1) + ')' : '';
-    if (!x.task) return 'Please describe what you did' + n + '.';
-    if (x.start === null || x.end === null || x.end <= x.start) return 'Please check the From/To times' + n + '.';
-    if (x.start < s || x.end > e) return 'Times must be within your session, ' + hhmm(s) + '–' + hhmm(e) + n + '.';
-  }
-  var sorted = en.slice().sort(function(a, b){ return a.start - b.start; });
-  for (var j = 1; j < sorted.length; j++) if (sorted[j].start < sorted[j - 1].end) return 'Two tasks overlap in time. Please adjust the From/To times.';
-  return '';
-}
-function submitFinish(){
-  var err = finCheck(); $('finErr').textContent = err; if (err) return;
-  busy(true);
-  call('finishWork', { entries: finEntries() }).then(function(r){
-    busy(false); SESSION = null; finForced = false; $('finModal').classList.add('hidden'); dropMe(); renderWork();
-    if (r.logs) renderLogs(r.logs);
-    toast('Work session finished and ' + r.count + (r.count > 1 ? ' entries' : ' entry') + ' logged. Thank you, ' + me() + '! 🙏');
-    call('getBootstrap').then(function(b){ boot.pending = b.pending; boot.done = b.done; boot.working = b.working; fillPending(); renderWork(); }).catch(function(){});
-    if (signingOut) { signingOut = false; setTimeout(doSignOut, 400); }
-  }).catch(function(e){ busy(false); $('finErr').textContent = errMsg(e); });
-}
-function dropMe(){ boot.working = (boot.working || []).filter(function(x){ return x.name !== me(); }); }
-function refreshWorking(){
-  if (!TOKEN || !boot || document.hidden) return;
-  call('getWorking').then(function(w){ boot.working = w; renderWork(); }).catch(function(){});
-}
-setInterval(refreshWorking, 120000);
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) refreshWorking(); });
-function discardWork(){
-  if (!confirm('Discard this work session? Nothing will be logged.')) return;
-  busy(true);
-  call('discardWork').then(function(){ busy(false); SESSION = null; finForced = false; $('finModal').classList.add('hidden'); dropMe(); renderWork(); toast('Session discarded.'); })
-    .catch(function(e){ busy(false); $('finErr').textContent = errMsg(e); });
 }
 
 /* ---------- task status ---------- */
