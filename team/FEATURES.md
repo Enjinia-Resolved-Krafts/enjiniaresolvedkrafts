@@ -2,23 +2,12 @@
 
 The team app for Enjinia Resolved Krafts: https://enjiniaresolvedkrafts.com/team/
 
-Last updated: 28 Dec 2026
+Last updated: 29 Dec 2026
 
 ## Sign-in
 - Sign in with your team email and a 6-digit code sent by email. No password.
 - You stay signed in on that device until you sign out or the sign-in expires.
 - Only people in the team list can sign in.
-- If a work session is running, the app asks you to finish it before signing out.
-
-## Work sessions
-- **Start work** and **Finish work** buttons, with a running timer.
-- **Working now** shows who is working and since when. It refreshes every 2 minutes.
-- Finishing asks what you did and saves it to your work log.
-- Split one session into up to 10 tasks. Unlogged time counts as breaks.
-- Discard a session started by mistake, within 15 minutes.
-- Email reminder every 2 hours while a session is running.
-- If you forgot to finish, the app asks when you stopped.
-- A session must end on the day it started.
 
 ## Availability
 - Tap or drag half-hour slots from 08:00 to 23:00.
@@ -59,6 +48,7 @@ Last updated: 28 Dec 2026
 
 | Date | Change |
 |---|---|
+| 29 Dec 2026 | Removed work sessions (Start work, Finish work and "Working now") |
 | 28 Dec 2026 | "Working now" is shown to the whole team and refreshes by itself |
 | 28 Dec 2026 | Added work sessions, task status changes, pick up and reopen |
 | 28 Dec 2026 | Removed the note box from Availability |
