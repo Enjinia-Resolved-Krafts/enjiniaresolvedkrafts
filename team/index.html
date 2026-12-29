@@ -130,6 +130,7 @@
   .tl .cnts .c1{background:var(--free-l);color:var(--freetxt)}
   .tl .cnts .c2{background:var(--partc);color:var(--okink)}
   .tl .cnts .c3{background:var(--free);color:#fff;font-weight:600}
+  .tl .cnts .call{background:var(--blue);color:#111;font-weight:700}
   .tl .cnth{font-size:11px;color:var(--muted);margin-top:10px}
   table.team{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12px}
   table.team th,table.team td{padding:0;text-align:center;border-bottom:1px solid var(--line)}
@@ -335,6 +336,7 @@
         <span><i style="background:var(--free)"></i>Free</span>
         <span><i style="background:repeating-linear-gradient(135deg,var(--noA) 0 3px,var(--noB) 3px 6px)"></i>Not available</span>
         <span><i style="background:var(--no);width:2px"></i>Now</span>
+        <span><i style="background:var(--blue)"></i>Everyone free</span>
       </div>
     </div>
   </section>
@@ -769,11 +771,11 @@ function renderTeam(){
   var ticks = '', cnt = '';
   for (var t = Math.ceil(S / 120) * 120; t < E; t += 120) ticks += '<span style="left:' + pct(t) + '%' + (t === S ? ';transform:none' : '') + '">' + hhmm(t).slice(0, 2) + '</span>';
   for (var m = S; m < E; m += 60) {
-    var c = rows.filter(function(r){ return !r.notAvailable && r.windows.reduce(function(a, w){ return a + Math.max(0, Math.min(w[1], m + 60) - Math.max(w[0], m)); }, 0) >= 30; }).length;
-    var cls = c === 0 ? '' : c === rows.length ? 'c3' : c >= 3 ? 'c3' : c === 2 ? 'c2' : 'c1';
-    cnt += '<span class="' + cls + '" style="left:' + pct(m) + '%;width:' + (pct(Math.min(m + 60, E)) - pct(m)).toFixed(2) + '%" title="' + hhmm(m) + '–' + hhmm(m + 60) + ': ' + c + ' free">' + (c || '') + '</span>';
+    var k = SLOTS.indexOf(m), c = Math.max(counts[k] || 0, counts[k + 1] || 0);
+    var cls = c === 0 ? '' : c === rows.length ? 'call' : c >= 3 ? 'c3' : c === 2 ? 'c2' : 'c1';
+    cnt += '<span class="' + cls + '" style="left:' + pct(m) + '%;width:' + (pct(Math.min(m + 60, E)) - pct(m)).toFixed(2) + '%" title="' + hhmm(m) + '–' + hhmm(m + 60) + ': ' + (c === rows.length ? 'everyone' : c) + ' free together">' + (c || '') + '</span>';
   }
-  h += '<div class="ticks">' + ticks + '</div><div class="cnth">Free per hour (of ' + rows.length + ')</div><div class="cnts">' + cnt + '</div>';
+  h += '<div class="ticks">' + ticks + '</div><div class="cnth">Free together per hour (of ' + rows.length + ')</div><div class="cnts">' + cnt + '</div>';
   $('team').innerHTML = h;
 
   // free now
