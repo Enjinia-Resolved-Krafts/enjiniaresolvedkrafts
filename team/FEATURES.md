@@ -16,7 +16,7 @@ Last updated: 29 Dec 2026
 - Update or remove your posting.
 - Post for several days at once: Tomorrow, Rest of this week, Next 7 days or Pick dates.
 - Pick dates has a 3-week calendar, drag to select and Skip Sundays. Up to 31 days at a time.
-- Team timeline: a bar for each person's free time, the current time, and how many are free each hour.
+- Team timeline: a bar for each person's free time, the current time, and how many are free together each hour.
 - **Free now** and **Best time to meet** suggestions.
 
 ## Meetings
@@ -48,6 +48,7 @@ Last updated: 29 Dec 2026
 
 | Date | Change |
 |---|---|
+| 29 Dec 2026 | Hourly count shows people free at the same time, with everyone free in yellow |
 | 29 Dec 2026 | Team availability is now a timeline, with free people counted per hour |
 | 29 Dec 2026 | Removed work sessions (Start work, Finish work and "Working now") |
 | 28 Dec 2026 | "Working now" is shown to the whole team and refreshes by itself |
