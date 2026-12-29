@@ -18,7 +18,7 @@
     --line:#E2E7EF; --free:#2E9E5B; --free-l:#CFEEDB; --part:#E9F6EE; --no:#C0392B; --no-l:#FBE4E2;
     --amber:#B7791F; --amber-l:#FDF1DC; --sel:#2E9E5B;
     --navyink:#8A6500; --head:#F7F9FC; --input:#cfd6e1; --slotb:#d7dee8; --slotink:#344054; --hover:#c9d2df;
-    --focus:#F3E3A0; --gridline:#edf0f4; --partc:#9ED8B5; --noA:#fbe4e2; --noB:#fdf2f1; --chip:#EEF1F5;
+    --track:#E8ECF2; --freetxt:#1d6b3d; --focus:#F3E3A0; --gridline:#edf0f4; --partc:#9ED8B5; --noA:#fbe4e2; --noB:#fdf2f1; --chip:#EEF1F5;
     --bestbg:#FFFBEA; --bestb:#F3E3A0; --okink:#1d6b3d; --warnb:#f0c5c0; --veil:rgba(243,245,249,.55); --spin:#cdd6e3;
     --meetbg:#FFF8EC; --meetb:#F3DDB3; --meetd:#EBD3A6; --clashbg:#FFF4E5; --clashb:#F5C98B; --clashink:#7A4B00;
     --accent:#FFCC15; --onaccent:#111111; --toast:#1F2937;
@@ -26,7 +26,7 @@
   html[data-theme="dark"]{
     color-scheme:dark;
     --navy:#2B5B94; --blue:#FFCC15; --bg:#0F1115; --card:#181B21; --ink:#E6E9EE; --muted:#9AA3AF;
-    --line:#2A2F38; --free:#2FA563; --free-l:#1E3A2A; --part:#17291F; --no:#F2735F; --no-l:#3A1F1C;
+    --track:#22262E; --freetxt:#8FD3AA; --line:#2A2F38; --free:#2FA563; --free-l:#1E3A2A; --part:#17291F; --no:#F2735F; --no-l:#3A1F1C;
     --amber:#E3A34A; --amber-l:#3A2D16; --sel:#2FA563;
     --navyink:#FFD84D; --head:#1F232B; --input:#3A404B; --slotb:#323844; --slotink:#D0D5DD; --hover:#4A5260;
     --focus:#6B5A1A; --gridline:#262B33; --partc:#2F6E4A; --noA:#3A2020; --noB:#2A1B1B; --chip:#262B33;
@@ -115,6 +115,22 @@
   .addrange select{padding:5px 8px;font-size:13px}
   /* team table */
   .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .tl .tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  .tl .tn{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+  .tl .tn .me{color:var(--navyink);font-weight:600}
+  .tl .tt{font-size:12px;color:var(--freetxt);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+  .tl .bar{position:relative;height:12px;background:var(--track);border-radius:4px;margin-top:6px}
+  .tl .bar i{position:absolute;top:0;bottom:0;background:var(--free);border-radius:4px}
+  .tl .bar.na{background:repeating-linear-gradient(135deg,var(--noA) 0 4px,var(--noB) 4px 8px)}
+  .tl .bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--no)}
+  .tl .ticks{position:relative;height:16px;font-size:11px;color:var(--muted);margin-top:6px}
+  .tl .ticks span{position:absolute;transform:translateX(-30%)}
+  .tl .cnts{position:relative;height:20px;margin-top:2px}
+  .tl .cnts span{position:absolute;top:0;bottom:0;font-size:11px;text-align:center;line-height:20px;background:var(--track);color:var(--muted);border-right:1px solid var(--card)}
+  .tl .cnts .c1{background:var(--free-l);color:var(--freetxt)}
+  .tl .cnts .c2{background:var(--partc);color:var(--okink)}
+  .tl .cnts .c3{background:var(--free);color:#fff;font-weight:600}
+  .tl .cnth{font-size:11px;color:var(--muted);margin-top:10px}
   table.team{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12px}
   table.team th,table.team td{padding:0;text-align:center;border-bottom:1px solid var(--line)}
   table.team thead th{background:var(--head);color:var(--muted);font-weight:600;padding:6px 0;position:sticky;top:0}
@@ -309,17 +325,16 @@
 
     <div class="card">
       <div class="row"><h2 id="teamTitle">Team availability</h2><span class="spacer"></span><span class="sub" id="postedCount" style="margin:0"></span></div>
-      <p class="sub">Each member's free time, 08:00–23:00, in half-hour blocks.</p>
+      <p class="sub">Each member's free time, 08:00–23:00.</p>
       <div class="row" style="margin:-4px 0 12px"><button class="b sm navy" onclick="openMeet(-1)">📅 Schedule a meeting</button><span class="sub" style="margin:0">at any time</span></div>
       <div id="freeNow" class="freenow hidden"></div>
       <div id="meetList" class="meets hidden"></div>
       <div id="best" class="best hidden"></div>
-      <div class="tablewrap"><table class="team" id="team"></table></div>
+      <div class="tl" id="team"></div>
       <div class="legend">
         <span><i style="background:var(--free)"></i>Free</span>
-        <span><i style="background:var(--partc)"></i>Free part of the slot</span>
         <span><i style="background:repeating-linear-gradient(135deg,var(--noA) 0 3px,var(--noB) 3px 6px)"></i>Not available</span>
-        <span><i style="background:var(--card);border:1px solid var(--line)"></i>Busy / not posted</span>
+        <span><i style="background:var(--no);width:2px"></i>Now</span>
       </div>
     </div>
   </section>
@@ -735,28 +750,30 @@ function renderTeam(){
   $('teamTitle').textContent = 'Team availability · ' + niceDate(curDate);
   var posted = rows.filter(function(r){ return r.posted; }).length;
   $('postedCount').textContent = posted + ' of ' + rows.length + ' posted';
-  var h = '<thead><tr><th class="name">Member</th>';
-  SLOTS.forEach(function(s){ if (s % 60 === 0) h += '<th colspan="2">' + hhmm(s).slice(0,2) + '</th>'; });
-  h += '<th>Free</th></tr></thead><tbody>';
-  var counts = SLOTS.map(function(){ return 0; });
+  var S = boot.dayStart, E = boot.dayEnd, span = E - S;
+  function pct(m){ return ((Math.min(Math.max(m, S), E) - S) / span * 100).toFixed(2); }
+  var counts = SLOTS.map(function(s){ return rows.filter(function(r){ return !r.notAvailable && r.windows.reduce(function(a, w){ return a + overlap(w, s); }, 0) >= 30; }).length; });
+  var showNow = isToday && nowMin >= S && nowMin < E, nowEl = showNow ? '<em style="left:' + pct(nowMin) + '%"></em>' : '';
+  var h = '';
   rows.forEach(function(r){
     var total = r.windows.reduce(function(a, w){ return a + w[1] - w[0]; }, 0) / 60;
-    var cls = (r.notAvailable ? 'no ' : '') + (r.name === me() ? 'me' : '');
-    h += '<tr class="'+cls+'"><td class="name">' + esc(r.name) + '</td>';
-    SLOTS.forEach(function(s, i){
-      var f = r.notAvailable ? 0 : r.windows.reduce(function(a, w){ return a + overlap(w, s); }, 0);
-      if (f >= 30) counts[i]++;
-      var c = 'cell' + (s % 60 === 0 ? ' h' : '') + (f >= 30 ? ' full' : f > 0 ? ' part' : '') + (isToday && nowMin >= s && nowMin < s + 30 ? ' nowcol' : '');
-      h += '<td class="'+c+'" title="'+esc(r.name)+' · '+hhmm(s)+'–'+hhmm(s+30)+(f>=30?' · free':f>0?' · partly free':'')+'"></td>';
-    });
-    var tot = r.notAvailable ? '<span class="status st-no">Not available</span>'
+    var right = r.notAvailable ? '<span class="status st-no">Not available</span>'
       : !r.posted ? '<span class="status st-none">Not posted</span>'
-      : '<span class="status '+(r.draft?'st-dirty':'st-free')+'">'+fmtH(total)+(r.draft?' *':'')+'</span>';
-    h += '<td class="tot">' + tot + '</td></tr>';
+      : '<span class="tt">' + r.windows.map(function(w){ return hhmm(w[0]) + '–' + hhmm(w[1]); }).join(', ') + ' · ' + fmtH(total) + (r.draft ? ' *' : '') + '</span>';
+    var segs = r.notAvailable ? '' : r.windows.map(function(w){
+      return '<i style="left:' + pct(w[0]) + '%;width:' + (pct(w[1]) - pct(w[0])).toFixed(2) + '%" title="' + esc(r.name) + ' · free ' + hhmm(w[0]) + '–' + hhmm(w[1]) + '"></i>';
+    }).join('');
+    h += '<div class="tr"><div class="tn"><span class="' + (r.name === me() ? 'me' : '') + '">' + esc(r.name) + (r.name === me() ? ' (you)' : '') + '</span>' + right + '</div>' +
+      '<div class="bar' + (r.notAvailable ? ' na' : '') + '">' + segs + nowEl + '</div></div>';
   });
-  h += '<tr class="count"><td class="name" style="background:var(--head);color:var(--muted)">Free (of '+rows.length+')</td>';
-  SLOTS.forEach(function(s, i){ h += '<td class="'+(counts[i] === rows.length && rows.length ? 'all' : '')+'">' + (s % 60 === 0 || counts[i] ? (counts[i] || '') : '') + '</td>'; });
-  h += '<td></td></tr></tbody>';
+  var ticks = '', cnt = '';
+  for (var t = Math.ceil(S / 120) * 120; t < E; t += 120) ticks += '<span style="left:' + pct(t) + '%' + (t === S ? ';transform:none' : '') + '">' + hhmm(t).slice(0, 2) + '</span>';
+  for (var m = S; m < E; m += 60) {
+    var c = rows.filter(function(r){ return !r.notAvailable && r.windows.reduce(function(a, w){ return a + Math.max(0, Math.min(w[1], m + 60) - Math.max(w[0], m)); }, 0) >= 30; }).length;
+    var cls = c === 0 ? '' : c === rows.length ? 'c3' : c >= 3 ? 'c3' : c === 2 ? 'c2' : 'c1';
+    cnt += '<span class="' + cls + '" style="left:' + pct(m) + '%;width:' + (pct(Math.min(m + 60, E)) - pct(m)).toFixed(2) + '%" title="' + hhmm(m) + '–' + hhmm(m + 60) + ': ' + c + ' free">' + (c || '') + '</span>';
+  }
+  h += '<div class="ticks">' + ticks + '</div><div class="cnth">Free per hour (of ' + rows.length + ')</div><div class="cnts">' + cnt + '</div>';
   $('team').innerHTML = h;
 
   // free now
