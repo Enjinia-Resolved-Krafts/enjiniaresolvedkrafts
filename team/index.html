@@ -118,7 +118,7 @@
   .tl .tr{padding:8px 0;border-bottom:1px solid var(--line)}
   .tl .tn{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
   .tl .tn .me{color:var(--navyink);font-weight:600}
-  .tl .tt{font-size:12px;color:var(--freetxt);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+  .tl .tt{font-size:12px;color:var(--freetxt);font-variant-numeric:tabular-nums;text-align:right}
   .tl .bar{position:relative;height:12px;background:var(--track);border-radius:4px;margin-top:6px}
   .tl .bar i{position:absolute;top:0;bottom:0;background:var(--free);border-radius:4px}
   .tl .bar.na{background:repeating-linear-gradient(135deg,var(--noA) 0 4px,var(--noB) 4px 8px)}
@@ -497,8 +497,9 @@ function start(){
     buildSlots(); buildRangeSelects(); buildLogForm();
     $('date').onchange = function(){ if ($('date').value) setDate($('date').value); };
     greet();
+    preDay = b.day || null;   // today's availability arrives with the first trip
     setDate(b.today);
-    loadLogs();
+    if (b.logs) { fillPending(); renderLogs(b.logs); } else loadLogs();
   }).catch(function(e){
     busy(false);
     var m = errMsg(e);
@@ -579,7 +580,10 @@ function setDate(ds){
   loadDay();
 }
 function shiftDate(n){ setDate(addDays(curDate, n)); }
+var preDay = null;
 function loadDay(){
+  if (preDay && preDay.date === curDate) { var d0 = preDay; preDay = null; busy(false); day = d0; dirty = false; applyMine(); renderTeam(); return; }
+  preDay = null;
   busy(true);
   call('getDay', curDate).then(function(d){ busy(false); day = d; dirty = false; applyMine(); renderTeam(); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
