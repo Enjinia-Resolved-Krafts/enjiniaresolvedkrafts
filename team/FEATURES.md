@@ -2,7 +2,7 @@
 
 The team app for Enjinia Resolved Krafts: https://enjiniaresolvedkrafts.com/team/
 
-Last updated: 29 Dec 2026
+Last updated: 30 Dec 2026
 
 ## Sign-in
 - Sign in with your team email and a 6-digit code sent by email. No password.
@@ -48,6 +48,7 @@ Last updated: 29 Dec 2026
 
 | Date | Change |
 |---|---|
+| 30 Dec 2026 | Faster start, and long lists of free times now fit on phones |
 | 29 Dec 2026 | Hourly count shows people free at the same time, with everyone free in yellow |
 | 29 Dec 2026 | Team availability is now a timeline, with free people counted per hour |
 | 29 Dec 2026 | Removed work sessions (Start work, Finish work and "Working now") |
