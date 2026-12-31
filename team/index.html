@@ -159,6 +159,9 @@
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .span2{grid-column:span 2}
   .hrs{font-size:22px;font-weight:700;color:var(--navyink)}
+  .durs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+  .durs .hrs{font-size:16px;margin-left:4px}
+  .durs select{width:auto;min-width:92px}
   .stats{display:flex;gap:12px;margin-bottom:12px}
   .stat{flex:1;background:var(--head);border-radius:10px;padding:10px 12px}
   .stat b{display:block;font-size:20px;color:var(--navyink)}
@@ -352,10 +355,21 @@
           <label class="f">Project<input id="lProject" list="projList" placeholder="e.g. Website Revamp"></label>
           <label class="f span2">Task / work description<textarea id="lTask" rows="2" placeholder="What did you work on?"></textarea></label>
         </div>
-        <div class="grid3" style="margin-top:12px">
-          <label class="f">Start<input type="time" id="lStart" step="300"></label>
-          <label class="f">End<input type="time" id="lEnd" step="300"></label>
-          <div class="f" style="font-size:12px;font-weight:600;color:var(--muted)">Hours<span class="hrs" id="lHrs">–</span></div>
+        <div class="f" style="margin-top:12px;font-size:12px;font-weight:600;color:var(--muted)">Time taken
+          <div class="durs" id="lDurs">
+            <button type="button" class="chip" data-m="15">15 min</button>
+            <button type="button" class="chip" data-m="30">30 min</button>
+            <button type="button" class="chip" data-m="60">1 h</button>
+            <button type="button" class="chip" data-m="120">2 h</button>
+            <button type="button" class="chip" data-m="180">3 h</button>
+            <button type="button" class="chip" data-m="240">4 h</button>
+            <button type="button" class="chip" data-m="custom">Custom…</button>
+            <span class="hrs" id="lHrs"></span>
+          </div>
+          <div class="durs hidden" id="lDurCustom">
+            <select id="lDurH" aria-label="Hours"></select>
+            <select id="lDurM" aria-label="Minutes"></select>
+          </div>
         </div>
         <div class="grid2" style="margin-top:12px">
           <label class="f">Category<select id="lCat"></select></label>
@@ -812,7 +826,10 @@ function buildLogForm(){
   $('projList').innerHTML = boot.projects.map(function(p){ return '<option value="'+esc(p)+'">'; }).join('');
   fillPending();
   $('lDate').value = boot.today;
-  ['lStart','lEnd'].forEach(function(id){ $(id).oninput = calcHrs; });
+  $('lDurH').innerHTML = Array.apply(null, Array(13)).map(function(_, h){ return '<option value="' + h + '">' + h + ' h</option>'; }).join('');
+  $('lDurM').innerHTML = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map(function(m){ return '<option value="' + m + '">' + m + ' min</option>'; }).join('');
+  [].forEach.call(document.querySelectorAll('#lDurs .chip'), function(b){ b.onclick = function(){ pickDur(b.getAttribute('data-m')); }; });
+  $('lDurH').onchange = $('lDurM').onchange = function(){ durMin = (+$('lDurH').value) * 60 + (+$('lDurM').value); showDur(); };
 }
 function fillPending(){
   var mine = boot.pending.filter(function(p){ return p.assigned === me(); }), other = boot.pending.filter(function(p){ return p.assigned !== me(); });
@@ -899,32 +916,37 @@ function logFor(i){
   setTimeout(function(){ $('lTask').focus({preventScroll:true}); }, 100);
   toast('Logging time for “' + p.task + '”');
 }
-function tmin(v){ if (!v) return null; var p = v.split(':'); return (+p[0])*60 + (+p[1]); }
-function calcHrs(){
-  var s = tmin($('lStart').value), e = tmin($('lEnd').value);
-  if (s === null || e === null || s === e) { $('lHrs').textContent = '–'; return; }
-  var d = (e - s + 1440) % 1440; $('lHrs').textContent = fmtH(d/60) + (e < s ? ' (overnight)' : '');
+var durMin = 0;   // Time taken, in minutes
+function pickDur(m){
+  var custom = m === 'custom';
+  $('lDurCustom').classList.toggle('hidden', !custom);
+  if (custom) { $('lDurH').value = Math.floor(durMin / 60) > 12 ? 12 : Math.floor(durMin / 60); $('lDurM').value = durMin % 60 - durMin % 5; durMin = (+$('lDurH').value) * 60 + (+$('lDurM').value); }
+  else durMin = +m;
+  [].forEach.call(document.querySelectorAll('#lDurs .chip'), function(b){ b.classList.toggle('on', b.getAttribute('data-m') === String(m)); });
+  showDur();
 }
+function showDur(){ $('lHrs').textContent = durMin ? fmtDur(durMin) : ''; }
+function fmtDur(m){ var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); }
+function resetDur(){ durMin = 0; $('lDurCustom').classList.add('hidden'); [].forEach.call(document.querySelectorAll('#lDurs .chip'), function(b){ b.classList.remove('on'); }); showDur(); }
 function resetLog(){
-  ['lProject','lTask','lStart','lEnd','lRemarks'].forEach(function(id){ $(id).value = ''; });
-  $('lCat').value = ''; $('lStatus').value = ''; $('lPending').value = ''; $('lDate').value = boot.today; calcHrs();
+  ['lProject','lTask','lRemarks'].forEach(function(id){ $(id).value = ''; });
+  $('lCat').value = ''; $('lStatus').value = ''; $('lPending').value = ''; $('lDate').value = boot.today; resetDur();
 }
 function submitLog(){
   if (!me()) { toast('Select your name at the top first.', true); return; }
-  var s = tmin($('lStart').value), e = tmin($('lEnd').value);
   if (!$('lTask').value.trim()) { toast('Please describe the task.', true); $('lTask').focus(); return; }
-  if (s === null || e === null) { toast('Please enter start and end times.', true); return; }
-  if (s === e) { toast('Start and end time are the same.', true); return; }
+  if (!durMin) { toast('Please pick the time taken.', true); return; }
+  var mins = durMin;
   var entryStatus = $('lStatus').value, linked = $('lPending').value;
   busy(true);
   call('logWork', {member: me(), date: $('lDate').value, project: $('lProject').value, task: $('lTask').value,
-    category: $('lCat').value, start: s, end: e, status: $('lStatus').value, pending: $('lPending').value, remarks: $('lRemarks').value})
+    category: $('lCat').value, minutes: mins, status: $('lStatus').value, pending: $('lPending').value, remarks: $('lRemarks').value})
     .then(function(r){
       busy(false); renderLogs(r);
       var pt = $('lPending').value;
-      if (pt) boot.pending.forEach(function(p){ if (p.task === pt) { var h = ((e - s + 1440) % 1440) / 60; p.logged += h; if (p.left != null) p.left = Math.max(0, p.left - h); } });
+      if (pt) boot.pending.forEach(function(p){ if (p.task === pt) { var h = mins / 60; p.logged += h; if (p.left != null) p.left = Math.max(0, p.left - h); } });
       var p = $('lProject').value.trim(); if (p && boot.projects.indexOf(p) < 0) { boot.projects.push(p); $('projList').innerHTML += '<option value="'+esc(p)+'">'; }
-      var keepDate = $('lDate').value, end = $('lEnd').value; resetLog(); $('lDate').value = keepDate; $('lStart').value = end; calcHrs(); fillPending();
+      var keepDate = $('lDate').value; resetLog(); $('lDate').value = keepDate; fillPending();
       toast('Saved to your work log, ' + me() + '. Thank you! 🙏');
       var t = linked && entryStatus === 'Completed' ? boot.pending.filter(function(x){ return x.task === linked; })[0] : null;
       if (t && canEdit(t)) setTimeout(function(){
@@ -943,7 +965,7 @@ function renderLogs(r){
   if (r.member !== me()) return;
   $('sToday').textContent = fmtH(r.todayHrs); $('sWeek').textContent = fmtH(r.weekHrs);
   $('logs').innerHTML = r.items.length ? r.items.map(function(it){
-    return '<li><div class="ld"><b>'+(it.date ? esc(niceDate(it.date, {weekday:undefined})) : '—')+'</b>'+esc(it.start)+'–'+esc(it.end)+'</div>' +
+    return '<li><div class="ld"><b>'+(it.date ? esc(niceDate(it.date, {weekday:undefined})) : '—')+'</b></div>' +
       '<div class="lt"><div class="t">'+esc(it.task)+'</div><div class="m">'+[it.project, it.category, it.status, it.pending ? '↳ '+it.pending : ''].filter(Boolean).map(esc).join(' · ')+'</div></div>' +
       '<div class="lh">'+fmtH(it.hours)+'</div></li>';
   }).join('') : '<li class="empty">No entries yet.</li>';
