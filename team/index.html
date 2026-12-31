@@ -159,6 +159,7 @@
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .span2{grid-column:span 2}
   .hrs{font-size:22px;font-weight:700;color:var(--navyink)}
+  .addtask{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px;background:var(--head)}
   .durs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
   .durs .hrs{font-size:16px;margin-left:4px}
   .durs select{width:auto;min-width:92px}
@@ -399,8 +400,20 @@
   <section id="pageTasks" class="hidden">
     <div class="twocol">
       <div class="card">
-        <h2>Assigned to you</h2>
+        <div class="row"><h2>Assigned to you</h2><span class="spacer"></span><button class="b sm navy" id="addTaskBtn" onclick="toggleAddTask()">+ Add task</button></div>
         <p class="sub">Open tasks from Pending Works. Tap “Log time” to log hours against a task.</p>
+        <div id="addTask" class="addtask hidden">
+          <label class="f">Task<input id="nTask" maxlength="200" placeholder="e.g. New Year greeting poster"></label>
+          <div class="grid2" style="margin-top:10px">
+            <label class="f">Project<input id="nProject" list="projList" placeholder="e.g. Social Media Handling"></label>
+            <label class="f">Category<select id="nCat"></select></label>
+            <label class="f">Assigned to<select id="nWho"></select></label>
+            <label class="f">Priority<select id="nPrio"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
+            <label class="f">Est. hours (optional)<input id="nEst" type="number" min="0.25" max="500" step="0.25" inputmode="decimal" placeholder="e.g. 2"></label>
+            <label class="f">Remarks (optional)<input id="nRemarks" placeholder="Optional"></label>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="b navy" onclick="submitTask()">Add task</button><button class="b ghost" onclick="toggleAddTask(false)">Cancel</button></div>
+        </div>
         <div class="stats">
           <div class="stat"><b id="tCount">–</b><span>open tasks</span></div>
           <div class="stat"><b id="tLeft">–</b><span>estimated hours left</span></div>
@@ -864,6 +877,29 @@ function taskItems(list, showWho){
       (p.est ? '<div class="pbar' + (p.logged > p.est ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
       '<div class="tact">' + ctl + '<button class="b sm" onclick="logFor(' + idx + ')">Log time</button></div></li>';
   }).join('');
+}
+function toggleAddTask(show){
+  var box = $('addTask'), open = show === undefined ? box.classList.contains('hidden') : show;
+  box.classList.toggle('hidden', !open);
+  if (!open) return;
+  $('nCat').innerHTML = '<option value="">—</option>' + (boot.categories || []).map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
+  $('nWho').innerHTML = (boot.members || []).map(function(m){ return '<option' + (m === me() ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '<option value="">Unassigned</option>';
+  ['nTask','nProject','nEst','nRemarks'].forEach(function(id){ $(id).value = ''; }); $('nPrio').value = 'Medium';
+  $('nTask').focus();
+}
+function submitTask(){
+  var t = $('nTask').value.trim();
+  if (!t) { toast('Please enter the task.', true); $('nTask').focus(); return; }
+  var est = $('nEst').value.trim();
+  if (est && !(+est > 0 && +est <= 500)) { toast('Estimated hours must be between 0 and 500.', true); return; }
+  var who = $('nWho').value;
+  busy(true);
+  call('addTask', {task: t, project: $('nProject').value, category: $('nCat').value, assigned: who, priority: $('nPrio').value, est: est, remarks: $('nRemarks').value})
+    .then(function(r){
+      busy(false); applyTasks(r); toggleAddTask(false);
+      var pj = $('nProject').value.trim(); if (pj && boot.projects.indexOf(pj) < 0) { boot.projects.push(pj); $('projList').innerHTML += '<option value="' + esc(pj) + '">'; }
+      toast('"' + t + '" added' + (who && who !== me() ? ' for ' + who : who ? '' : ' (unassigned)') + '.');
+    }).catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
 function renderTasks(mine, other){
   $('myTasks').innerHTML = mine.length ? taskItems(mine, false) : '<li class="empty">No open tasks assigned to you. 🎉</li>';
