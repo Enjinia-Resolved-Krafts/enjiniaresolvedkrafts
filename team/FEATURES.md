@@ -33,6 +33,7 @@ Last updated: 31 Dec 2026
 
 ## Pending tasks
 - See tasks assigned to you and other open tasks, with priority, progress and hours left.
+- **Add task** for yourself, a teammate or unassigned, with project, priority and estimated hours.
 - Change a task's status: Not Started, In Progress, On Hold or Completed.
 - Pick up an unassigned task.
 - **Log time** fills in the work log form for that task.
@@ -48,6 +49,7 @@ Last updated: 31 Dec 2026
 
 | Date | Change |
 |---|---|
+| 31 Dec 2026 | Added an Add task form to Pending tasks |
 | 31 Dec 2026 | Log work asks for time taken instead of start and end times |
 | 30 Dec 2026 | Faster start, and long lists of free times now fit on phones |
 | 29 Dec 2026 | Hourly count shows people free at the same time, with everyone free in yellow |
