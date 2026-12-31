@@ -2,7 +2,7 @@
 
 The team app for Enjinia Resolved Krafts: https://enjiniaresolvedkrafts.com/team/
 
-Last updated: 30 Dec 2026
+Last updated: 31 Dec 2026
 
 ## Sign-in
 - Sign in with your team email and a 6-digit code sent by email. No password.
@@ -26,9 +26,9 @@ Last updated: 30 Dec 2026
 - Booked meetings are listed for the day, with a warning if times clash.
 
 ## Log work
-- Log the date, project, task, start and end time, category, status and remarks.
+- Log the date, project, task, time taken, category, status and remarks.
 - Link an entry to a pending task.
-- Hours are worked out for you, including overnight entries.
+- Pick the time taken with one tap, from 15 minutes to 4 hours, or set a custom time.
 - See recent entries, hours today and hours in the last 7 days.
 
 ## Pending tasks
@@ -48,6 +48,7 @@ Last updated: 30 Dec 2026
 
 | Date | Change |
 |---|---|
+| 31 Dec 2026 | Log work asks for time taken instead of start and end times |
 | 30 Dec 2026 | Faster start, and long lists of free times now fit on phones |
 | 29 Dec 2026 | Hourly count shows people free at the same time, with everyone free in yellow |
 | 29 Dec 2026 | Team availability is now a timeline, with free people counted per hour |
