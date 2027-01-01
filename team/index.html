@@ -159,6 +159,10 @@
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .span2{grid-column:span 2}
   .hrs{font-size:22px;font-weight:700;color:var(--navyink)}
+  .pushbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px}
+  .pushbox .pt{flex:1;min-width:200px;font-size:14px}
+  .pushbox .pt b{display:block;margin-bottom:2px}
+  .pushbox .pt span{color:var(--muted);font-size:13px}
   .addtask{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px;background:var(--head)}
   .durs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
   .durs .hrs{font-size:16px;margin-left:4px}
@@ -398,6 +402,7 @@
 
   <!-- ================= PENDING TASKS ================= -->
   <section id="pageTasks" class="hidden">
+    <div id="pushBox" class="card pushbox hidden"></div>
     <div class="twocol">
       <div class="card">
         <div class="row"><h2>Assigned to you</h2><span class="spacer"></span><button class="b sm navy" id="addTaskBtn" onclick="toggleAddTask()">+ Add task</button></div>
@@ -527,6 +532,8 @@ function start(){
     preDay = b.day || null;   // today's availability arrives with the first trip
     setDate(b.today);
     if (b.logs) { fillPending(); renderLogs(b.logs); } else loadLogs();
+    if (location.hash === '#tasks') showTab('tasks');
+    renderPush(); refreshPush();
   }).catch(function(e){
     busy(false);
     var m = errMsg(e);
@@ -877,6 +884,83 @@ function taskItems(list, showWho){
       (p.est ? '<div class="pbar' + (p.logged > p.est ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
       '<div class="tact">' + ctl + '<button class="b sm" onclick="logFor(' + idx + ')">Log time</button></div></li>';
   }).join('');
+}
+/* ---------- phone notifications (Firebase Cloud Messaging) ---------- */
+var FB_CONFIG = { apiKey: 'AIzaSyAd-vDBU4hksGfy79uf9-txxNrIkKOY07M', authDomain: 'erk-team.firebaseapp.com', projectId: 'erk-team',
+  storageBucket: 'erk-team.firebasestorage.app', messagingSenderId: '599561240742', appId: '1:599561240742:web:cb2ca06e5669915cdb3467' };
+var FB_VAPID = 'BJ7D-12rL1CuRoYssctZ7wJHSWhztVEEo68vWlYYkgCDz42RNwi3B0Bif0sNz5Vgu9ZF2iIEqCHod4c_BYDzWEk';
+var FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+var fbMsg = null;
+function inGoogleApp(){ return !!(window.google && google.script && google.script.run); }
+function isIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function pushSupported(){ return !inGoogleApp() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function loadScript(src){ return new Promise(function(res, rej){ var el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = function(){ rej(new Error('Could not load ' + src)); }; document.head.appendChild(el); }); }
+function firebaseMessaging(){
+  if (fbMsg) return fbMsg;
+  fbMsg = loadScript(FB_SDK + 'firebase-app-compat.js').then(function(){ return loadScript(FB_SDK + 'firebase-messaging-compat.js'); })
+    .then(function(){
+      if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+      var m = firebase.messaging();
+      m.onMessage(function(p){ var n = p.notification || {}; toast((n.title ? n.title + ' – ' : '') + (n.body || '')); });
+      return m;
+    });
+  fbMsg.catch(function(){ fbMsg = null; });
+  return fbMsg;
+}
+function pushToken(){
+  return navigator.serviceWorker.register('firebase-messaging-sw.js').then(function(reg){
+    return firebaseMessaging().then(function(m){ return m.getToken({ vapidKey: FB_VAPID, serviceWorkerRegistration: reg }); });
+  });
+}
+function pushPlatform(){ return isIOS() ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Computer'; }
+function lsGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function renderPush(){
+  var el = $('pushBox'); if (!el) return;
+  var h = '', on = false;
+  if (inGoogleApp()) h = '<div class="pt"><b>🔔 Morning reminders on your phone</b><span>Notifications work in the ERK app at enjiniaresolvedkrafts.com/team. Open it there and install it on your phone.</span></div>';
+  else if (isIOS() && !isStandalone()) h = '<div class="pt"><b>🔔 Get morning reminders on this iPhone</b><span>Open this page in Safari → Share → Add to Home Screen. Then open the ERK Team icon and turn notifications on here. (Needs iOS 16.4 or newer.)</span></div>';
+  else if (!pushSupported()) { el.classList.add('hidden'); return; }
+  else if (Notification.permission === 'denied') h = '<div class="pt"><b>🔕 Notifications are blocked</b><span>Allow notifications for this site in your phone or browser settings, then reload.</span></div>';
+  else if (Notification.permission === 'granted' && lsGet('erk_push')) { on = true;
+    h = '<div class="pt"><b>🔔 Notifications are on for this phone</b><span>You\'ll get your pending works each morning (if the admin has ticked you in Team Setup).</span></div>' +
+      '<button class="b sm" onclick="testPush()">Send a test</button><button class="b sm ghost" onclick="disablePush()">Turn off</button>'; }
+  else h = '<div class="pt"><b>🔔 Get your pending works on this phone every morning</b><span>' + (isStandalone() ? '' : 'Tip: install this app first (browser menu → Install app / Add to Home screen). ') + 'Tap Turn on and allow notifications.</span></div>' +
+    '<button class="b sm navy" onclick="enablePush()">Turn on notifications</button>';
+  el.innerHTML = h; el.classList.remove('hidden'); el.classList.toggle('on', on);
+}
+function enablePush(){
+  if (!pushSupported()) { renderPush(); return; }
+  busy(true);
+  Notification.requestPermission().then(function(perm){
+    if (perm !== 'granted') throw new Error('Notifications were not allowed. You can allow them in your phone or browser settings.');
+    return pushToken();
+  }).then(function(t){
+    if (!t) throw new Error('Could not get a notification token. Please try again.');
+    lsSet('erk_push', t);
+    return call('savePushToken', { token: t, platform: pushPlatform() });
+  }).then(function(){ busy(false); renderPush(); toast('Notifications are on for this phone. 🔔'); })
+    .catch(function(e){ busy(false); renderPush(); toast(errMsg(e), true); });
+}
+function disablePush(){
+  var t = lsGet('erk_push'); busy(true);
+  call('removePushToken', { token: t || '' }).then(function(){
+    lsSet('erk_push', null); busy(false); renderPush(); toast('Notifications turned off for this phone.');
+    return firebaseMessaging().then(function(m){ return m.deleteToken(); }).catch(function(){});
+  }).catch(function(e){ busy(false); toast(errMsg(e), true); });
+}
+function testPush(){
+  busy(true);
+  call('testPush').then(function(r){ busy(false); toast(r.sent ? 'Test sent to ' + r.sent + ' phone(s) – check your notifications.' : 'No phone registered yet – tap Turn on first.', !r.sent); })
+    .catch(function(e){ busy(false); toast(errMsg(e), true); });
+}
+/** Keep the saved token fresh (tokens can change). Runs quietly on each open. */
+function refreshPush(){
+  if (!pushSupported() || Notification.permission !== 'granted' || !lsGet('erk_push')) return;
+  pushToken().then(function(t){
+    if (t && t !== lsGet('erk_push')) { lsSet('erk_push', t); return call('savePushToken', { token: t, platform: pushPlatform() }); }
+  }).catch(function(){});
 }
 function toggleAddTask(show){
   var box = $('addTask'), open = show === undefined ? box.classList.contains('hidden') : show;
