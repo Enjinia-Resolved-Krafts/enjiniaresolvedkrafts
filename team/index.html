@@ -919,11 +919,22 @@ function firebaseMessaging(){
     .then(function(){
       if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
       var m = firebase.messaging();
-      m.onMessage(function(p){ var n = p.notification || {}; toast((n.title ? n.title + ' – ' : '') + (n.body || '')); });
+      m.onMessage(function(p){   // app is open: Firebase does not show these, so show a real phone notification ourselves
+        var n = p.notification || {};
+        showNote(n.title || 'ERK Team', n.body || '', (p.fcmOptions && p.fcmOptions.link) || location.href.split('#')[0] + '#tasks');
+      });
       return m;
     });
   fbMsg.catch(function(){ fbMsg = null; });
   return fbMsg;
+}
+function showNote(title, body, link){
+  var inApp = function(){ toast(title + (body ? ' – ' + body : '')); };
+  if (!('serviceWorker' in navigator) || !window.Notification || Notification.permission !== 'granted') return inApp();
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if (!reg) return inApp();
+    return reg.showNotification(title, { body: body, icon: 'icon-192.png', tag: 'erk-reminder', renotify: true, data: { link: link } });
+  }).catch(inApp);
 }
 function pushToken(){
   return navigator.serviceWorker.register('firebase-messaging-sw.js').then(function(reg){
