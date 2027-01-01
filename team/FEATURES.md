@@ -10,7 +10,7 @@ Last updated: 1 Jan 2027
 - Only people in the team list can sign in.
 
 ## Availability
-- Tap or drag half-hour slots from 08:00 to 23:00.
+- Tap a start and an end to fill every half hour between them, or drag. Slots run from 08:00 to 23:00.
 - Quick buttons: Morning, Afternoon, Evening, Full day, Clear. You can also add a time range.
 - Mark a day as **Not available**.
 - Update or remove your posting.
@@ -51,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Pick free time by tapping a start and an end |
 | 1 Jan 2027 | Added Ask to post for teammates who have not posted |
 | 1 Jan 2027 | Faster opening, alerts for new tasks, and the completed tasks list removed |
 | 1 Jan 2027 | Notifications also show while the app is open |
