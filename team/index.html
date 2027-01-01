@@ -87,6 +87,7 @@
   .slot{border:1px solid var(--slotb);border-radius:8px;padding:9px 0;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;
     cursor:pointer;background:var(--card);color:var(--slotink)}
   .slot.hour{font-weight:700}
+  .slot small{display:block;font-size:10px;font-weight:400;opacity:.7;margin-top:1px}
   .slot.on{background:var(--sel);border-color:var(--sel);color:#fff}
   .slot.anchor{outline:2px dashed var(--accent);outline-offset:2px}
   .slothint{font-size:13px;margin:-4px 0 8px;color:var(--ink)}
@@ -303,7 +304,7 @@
 
     <div class="card">
       <div class="row"><h2>Your availability</h2><span id="myStatus" class="status st-none">Not posted</span></div>
-      <p class="sub">Tap the time you're free from, then the last half hour you're free – everything in between is selected. To clear, do the same starting on a green slot. You can also drag.</p>
+      <p class="sub">Tap the box your free time starts in, then the box it ends in – everything in between is selected. To clear, do the same starting on a green box. You can also drag.</p>
       <div class="row">
         <button class="chip" onclick="quick(9*60,13*60)">Morning 09–13</button>
         <button class="chip" onclick="quick(14*60,18*60)">Afternoon 14–18</button>
@@ -638,7 +639,7 @@ function loadDay(){
 }
 function buildSlots(){
   var g = $('slots');
-  g.innerHTML = SLOTS.map(function(s, i){ return '<div class="slot'+(s%60===0?' hour':'')+'" data-i="'+i+'">'+hhmm(s)+'</div>'; }).join('');
+  g.innerHTML = SLOTS.map(function(s, i){ return '<div class="slot'+(s%60===0?' hour':'')+'" data-i="'+i+'" title="'+hhmm(s)+'–'+hhmm(s+30)+'">'+hhmm(s)+'<small>to '+hhmm(s+30)+'</small></div>'; }).join('');
   var mode = null, down = null, dragging = false;
   function apply(i){ if (mode) sel.add(i); else sel.delete(i); markSlot(i); }
   g.addEventListener('pointerdown', function(e){
@@ -682,7 +683,7 @@ function markAnchor(){
   var h = $('slotHint');
   if (anchor === null) { h.classList.add('hidden'); return; }
   var c = document.querySelector('.slot[data-i="' + anchor + '"]'); if (c) c.classList.add('anchor');
-  h.innerHTML = (anchorMode ? 'From <b>' + hhmm(SLOTS[anchor]) + '</b> – now tap the last half hour you\'re free.'
+  h.innerHTML = (anchorMode ? 'From <b>' + hhmm(SLOTS[anchor]) + '</b> – now tap the box your free time ends in.'
                             : 'Clearing from <b>' + hhmm(SLOTS[anchor]) + '</b> – now tap where to stop.') +
     ' <a href="#" onclick="endAnchor();return false">Just this slot</a>';
   h.classList.remove('hidden');
