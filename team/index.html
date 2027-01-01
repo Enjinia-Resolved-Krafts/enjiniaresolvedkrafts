@@ -100,8 +100,10 @@
   .cal .d small{display:block;font-size:10px;color:var(--muted)}
   .cal .d.on{background:var(--sel);border-color:var(--sel);color:#fff}
   .cal .d.on small{color:#fff}
-  .cal .d.cur{background:var(--sel);border-color:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--accent) inset;cursor:default}
+  .cal .d.cur{background:var(--sel);border-color:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--accent) inset}
   .cal .d.cur small{color:#fff}
+  .cal .d.cur.skip{background:transparent;color:var(--muted);box-shadow:none;border-style:dashed;text-decoration:line-through}
+  .cal .d.cur.skip small{color:var(--muted)}
   .cal .d.off{opacity:.3;cursor:default}
   .msum{font-size:13px;margin:8px 0 0;color:var(--ink)}
   .summary{font-size:14px;margin:4px 0 12px;min-height:21px}
@@ -320,7 +322,7 @@
           <div class="calnav"><button onclick="calMove(-1)" aria-label="Earlier">‹</button><span id="calLbl"></span><button onclick="calMove(1)" aria-label="Later">›</button>
             <span class="spacer"></span><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="skipSun" onchange="skipSunChanged()"> Skip Sundays</label></div>
           <div class="cal" id="cal"></div>
-          <p class="sub" style="margin:6px 0 0">Tap days, or drag across to select a range. Tap again to remove.</p>
+          <p class="sub" style="margin:6px 0 0">Tap days, or drag across to select a range. Tap again to remove. Tap the highlighted day to leave it out.</p>
         </div>
         <p class="msum" id="msum"></p>
       </div>
@@ -588,7 +590,12 @@ function checkCode(){
 function lgBack(){ $('lgErr').textContent = ''; $('lgStep2').classList.add('hidden'); $('lgStep1').classList.remove('hidden'); $('lgEmail').focus(); }
 function doSignOut(){
   if (!confirm('Sign out of the ERK Team app on this device?')) return;
-  var t = TOKEN; raw('signOut', t).catch(function(){});
+  var t = TOKEN, pt = lsGet('erk_push');
+  raw('signOut', t, pt || '').catch(function(){});   // also unlinks this phone from your notifications
+  if (pt) {
+    lsSet('erk_push', null); lsSet('erk_push_who', null);
+    if (pushSupported()) firebaseMessaging().then(function(m){ return m.deleteToken(); }).catch(function(){});   // old token stops working even if the call above failed
+  }
   showLogin('You have signed out.');
 }
 
@@ -607,7 +614,7 @@ function showTab(t){
 function setDate(ds){
   if (dirty && !confirm('You have unsaved availability changes. Discard them?')) { $('date').value = curDate; return; }
   curDate = ds; $('date').value = ds;
-  extra.clear(); calStart = weekStart(ds); multiChanged();
+  extra.clear(); skipCur = false; calStart = weekStart(ds); multiChanged();
   $('dateLabel').textContent = niceDate(ds, {year:'numeric'});
   $('segToday').classList.toggle('on', ds === boot.today);
   $('segTom').classList.toggle('on', ds === addDays(boot.today, 1));
@@ -665,8 +672,9 @@ function summarize(){
   else { st.className = 'status st-none'; st.textContent = me() ? 'Not posted' : 'Select your name'; }
   $('btnRemove').classList.toggle('hidden', !(mine && mine.posted));
   var n = typeof extra !== 'undefined' ? allDates().length : 1;
-  $('btnSave').textContent = n > 1 ? 'Save availability for ' + n + ' days' : (mine && mine.posted && !mine.notAvailable ? 'Update availability' : 'Save availability');
-  $('btnNot').textContent = n > 1 ? 'Not available these ' + n + ' days' : 'Not available this day';
+  var one = typeof extra !== 'undefined' && skipCur && n === 1 ? allDates()[0] : null;
+  $('btnSave').textContent = n > 1 ? 'Save availability for ' + n + ' days' : one ? 'Save availability for ' + niceDate(one) : (mine && mine.posted && !mine.notAvailable ? 'Update availability' : 'Save availability');
+  $('btnNot').textContent = n > 1 ? 'Not available these ' + n + ' days' : one ? 'Not available on ' + niceDate(one) : 'Not available this day';
 }
 function applyMine(){
   sel.clear();
@@ -677,10 +685,10 @@ function applyMine(){
   dirty = false; paintSlots(); summarize();
 }
 /* ---------- several days at once ---------- */
-var extra = new Set(), calStart = null, calDrag = null;
+var extra = new Set(), calStart = null, calDrag = null, skipCur = false;   // skipCur: leave the day shown at the top out of the posting
 function dow(ds){ var p = ds.split('-').map(Number); return new Date(Date.UTC(p[0], p[1]-1, p[2])).getUTCDay(); }   // 0 = Sun
 function weekStart(ds){ return addDays(ds, -((dow(ds) + 6) % 7)); }   // Monday
-function allDates(){ return [curDate].concat(Array.from(extra).filter(function(d){ return d !== curDate; }).sort()); }
+function allDates(){ return (skipCur ? [] : [curDate]).concat(Array.from(extra).filter(function(d){ return d !== curDate; }).sort()); }
 function addExtra(d){ if (d > curDate && d >= boot.today && !($('skipSun').checked && dow(d) === 0)) extra.add(d); }
 function preset(k){
   var add = [];
@@ -700,18 +708,19 @@ function renderCal(){
   var cells = [];
   for (var i = 0; i < 21; i++) {
     var d = addDays(calStart, i), cls = 'd', p = d.split('-');
-    if (d === curDate) cls += ' cur'; else if (d < curDate || d < boot.today) cls += ' off'; else if (extra.has(d)) cls += ' on';
+    if (d === curDate) cls += ' cur' + (skipCur ? ' skip' : ''); else if (d < curDate || d < boot.today) cls += ' off'; else if (extra.has(d)) cls += ' on';
     var mon = (i === 0 || p[2] === '01') ? niceDate(d, {weekday: undefined, day: undefined, month: 'short'}) : '&nbsp;';
     cells.push('<div class="' + cls + '" data-d="' + d + '">' + (+p[2]) + '<small>' + mon + '</small></div>');
   }
   $('cal').innerHTML = h + cells.join('');
   $('calLbl').textContent = niceDate(calStart, {year: undefined}) + ' – ' + niceDate(addDays(calStart, 20), {year: undefined});
 }
-function calCell(e){ var el = e.target.closest ? e.target.closest('.d') : null; return el && !el.classList.contains('off') && !el.classList.contains('cur') ? el.dataset.d : null; }
+function calCell(e){ var el = e.target.closest ? e.target.closest('.d') : null; return el && !el.classList.contains('off') ? el.dataset.d : null; }
+function toggleCur(){ skipCur = !skipCur; multiChanged(); }
 function calApply(d){ if (calDrag) addExtra(d); else extra.delete(d); multiChanged(); }
 function wireCal(){
   var c = $('cal');
-  c.addEventListener('pointerdown', function(e){ var d = calCell(e); if (!d) return; calDrag = !extra.has(d); if (calDrag && $('skipSun').checked && dow(d) === 0) { toast('"Skip Sundays" is on.'); calDrag = null; return; } calApply(d); });
+  c.addEventListener('pointerdown', function(e){ var d = calCell(e); if (!d) return; if (d === curDate) { calDrag = null; toggleCur(); return; } calDrag = !extra.has(d); if (calDrag && $('skipSun').checked && dow(d) === 0) { toast('"Skip Sundays" is on.'); calDrag = null; return; } calApply(d); });
   c.addEventListener('pointermove', function(e){
     if (calDrag === null) return;
     var el = document.elementFromPoint(e.clientX, e.clientY); if (!el || !el.closest) return;
@@ -727,10 +736,15 @@ function multiChanged(){
   ['mpTom','mpWeek','mp7'].forEach(function(id){ $(id).classList.remove('on'); });
   if (extra.has(addDays(curDate, 1))) $('mpTom').classList.add('on');
   renderCal();
-  $('msum').innerHTML = n > 1
-    ? 'Will apply to <b>' + n + ' days</b>: ' + ranges(ds) +
-      '. <span style="color:var(--muted)">Replaces anything already posted on those days.</span> <a href="#" onclick="clearExtra();return false">Clear</a>'
-    : '';
+  var cur = niceDate(curDate), msg = '';
+  if (skipCur && !n) msg = '<b>' + cur + '</b> is left out. Pick the days to post for above. <a href="#" onclick="toggleCur();return false">Add ' + cur + ' back</a>';
+  else if (n > 1 || skipCur)
+    msg = 'Will apply to <b>' + (n > 1 ? n + ' days' : '1 day') + '</b>: ' + ranges(ds) +
+      '. <span style="color:var(--muted)">Replaces anything already posted on those days.</span> ' +
+      (skipCur ? '<a href="#" onclick="toggleCur();return false">Add ' + cur + ' back</a>'
+               : '<a href="#" onclick="toggleCur();return false">Leave out ' + cur + '</a>') +
+      ' · <a href="#" onclick="clearExtra();return false">Clear</a>';
+  $('msum').innerHTML = msg;
   summarize();
 }
 function ranges(ds){
@@ -742,9 +756,10 @@ function ranges(ds){
   }
   return out.join(', ');
 }
-function clearExtra(){ extra.clear(); multiChanged(); }
+function clearExtra(){ extra.clear(); skipCur = false; multiChanged(); }
 function savedMsg(d, what){
   var n = (d.saved || [curDate]).length;
+  if (n === 1 && d.saved[0] !== curDate) return what + ' for ' + niceDate(d.saved[0]) + '.';
   if (n < 2) return null;
   var r = (d.replaced || []).filter(function(x){ return x !== curDate; });
   return what + ' for ' + n + ' days' + (r.length ? ' (replaced your earlier posting on ' + r.map(function(x){ return niceDate(x); }).join(', ') + ')' : '') + '.';
@@ -754,18 +769,20 @@ function save(){
   if (!me()) { toast('Select your name at the top first.', true); return; }
   var ws = windowsFromSel();
   if (!ws.length) { toast('Select at least one time slot, or tap "Not available this day".', true); return; }
+  if (!allDates().length) { toast('Pick at least one day to post for.', true); return; }
   busy(true);
   call('saveAvailability', {member: me(), date: curDate, dates: allDates(), windows: ws, notes: ''})
-    .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Saved'); extra.clear(); multiChanged(); applyMine(); renderTeam(); toast(m ? m + ' ' + thanks() : thanks()); })
+    .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Saved'); extra.clear(); skipCur = false; multiChanged(); applyMine(); renderTeam(); toast(m ? m + ' ' + thanks() : thanks()); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
 function notAvailable(){
   if (!me()) { toast('Select your name at the top first.', true); return; }
   var ds = allDates();
+  if (!ds.length) { toast('Pick at least one day.', true); return; }
   if (ds.length > 1 && !confirm('Mark yourself "Not available" on ' + ds.length + ' days (' + niceDate(ds[0]) + ' – ' + niceDate(ds[ds.length-1]) + ')?')) return;
   busy(true);
   call('markNotAvailable', {member: me(), date: curDate, dates: ds, notes: ''})
-    .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Marked not available'); extra.clear(); multiChanged(); applyMine(); renderTeam(); toast(m || thanks()); })
+    .then(function(d){ busy(false); day = d; dirty = false; var m = savedMsg(d, 'Marked not available'); extra.clear(); skipCur = false; multiChanged(); applyMine(); renderTeam(); toast(m || thanks()); })
     .catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
 function removePosting(){
@@ -914,6 +931,7 @@ function pushToken(){
   });
 }
 function pushPlatform(){ return isIOS() ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Computer'; }
+function pushMine(){ return !!lsGet('erk_push') && lsGet('erk_push_who') === me(); }   // saved by the person signed in now
 function lsGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function renderPush(){
@@ -923,7 +941,7 @@ function renderPush(){
   else if (isIOS() && !isStandalone()) h = '<div class="pt"><b>🔔 Get morning reminders on this iPhone</b><span>Open this page in Safari → Share → Add to Home Screen. Then open the ERK Team icon and turn notifications on here. (Needs iOS 16.4 or newer.)</span></div>';
   else if (!pushSupported()) { el.classList.add('hidden'); return; }
   else if (Notification.permission === 'denied') h = '<div class="pt"><b>🔕 Notifications are blocked</b><span>Allow notifications for this site in your phone or browser settings, then reload.</span></div>';
-  else if (Notification.permission === 'granted' && lsGet('erk_push')) { on = true;
+  else if (Notification.permission === 'granted' && pushMine()) { on = true;
     h = '<div class="pt"><b>🔔 Notifications are on for this phone</b><span>You\'ll get your pending works each morning (if the admin has ticked you in Team Setup).</span></div>' +
       '<button class="b sm" onclick="testPush()">Send a test</button><button class="b sm ghost" onclick="disablePush()">Turn off</button>'; }
   else h = '<div class="pt"><b>🔔 Get your pending works on this phone every morning</b><span>' + (isStandalone() ? '' : 'Tip: install this app first (browser menu → Install app / Add to Home screen). ') + 'Tap Turn on and allow notifications.</span></div>' +
@@ -938,15 +956,14 @@ function enablePush(){
     return pushToken();
   }).then(function(t){
     if (!t) throw new Error('Could not get a notification token. Please try again.');
-    lsSet('erk_push', t);
-    return call('savePushToken', { token: t, platform: pushPlatform() });
+    return call('savePushToken', { token: t, platform: pushPlatform() }).then(function(){ lsSet('erk_push', t); lsSet('erk_push_who', me()); });   // "on" only once the script has saved it
   }).then(function(){ busy(false); renderPush(); toast('Notifications are on for this phone. 🔔'); })
-    .catch(function(e){ busy(false); renderPush(); toast(errMsg(e), true); });
+    .catch(function(e){ busy(false); lsSet('erk_push', null); lsSet('erk_push_who', null); renderPush(); toast('Notifications are not on yet: ' + errMsg(e) + ' Please try again.', true); });
 }
 function disablePush(){
   var t = lsGet('erk_push'); busy(true);
   call('removePushToken', { token: t || '' }).then(function(){
-    lsSet('erk_push', null); busy(false); renderPush(); toast('Notifications turned off for this phone.');
+    lsSet('erk_push', null); lsSet('erk_push_who', null); busy(false); renderPush(); toast('Notifications turned off for this phone.');
     return firebaseMessaging().then(function(m){ return m.deleteToken(); }).catch(function(){});
   }).catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
@@ -957,9 +974,9 @@ function testPush(){
 }
 /** Keep the saved token fresh (tokens can change). Runs quietly on each open. */
 function refreshPush(){
-  if (!pushSupported() || Notification.permission !== 'granted' || !lsGet('erk_push')) return;
+  if (!pushSupported() || Notification.permission !== 'granted' || !pushMine()) return;
   pushToken().then(function(t){
-    if (t && t !== lsGet('erk_push')) { lsSet('erk_push', t); return call('savePushToken', { token: t, platform: pushPlatform() }); }
+    if (t && t !== lsGet('erk_push')) return call('savePushToken', { token: t, platform: pushPlatform() }).then(function(){ lsSet('erk_push', t); });   // kept old value if the save fails, so it retries next time
   }).catch(function(){});
 }
 function toggleAddTask(show){
