@@ -18,6 +18,7 @@ Last updated: 1 Jan 2027
 - Pick dates has a 3-week calendar, drag to select and Skip Sundays. Up to 31 days at a time.
 - Leave out the day on screen, so you can post leave that starts later.
 - Team timeline: a bar for each person's free time, the current time, and how many are free together each hour.
+- **Ask to post** sends a phone notification to a teammate who has not posted for that day.
 - **Free now** and **Best time to meet** suggestions.
 
 ## Meetings
@@ -50,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Added Ask to post for teammates who have not posted |
 | 1 Jan 2027 | Faster opening, alerts for new tasks, and the completed tasks list removed |
 | 1 Jan 2027 | Notifications also show while the app is open |
 | 1 Jan 2027 | The day on screen can be left out, and notification on/off and sign-out fixed |
