@@ -51,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Notifications also show while the app is open |
 | 1 Jan 2027 | The day on screen can be left out, and notification on/off and sign-out fixed |
 | 1 Jan 2027 | Added phone notifications for pending tasks |
 | 31 Dec 2026 | Added an Add task form to Pending tasks |
