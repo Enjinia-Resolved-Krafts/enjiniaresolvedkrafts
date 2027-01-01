@@ -51,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | The animated ERK logo fills the screen while the app loads |
 | 1 Jan 2027 | Each time box now shows when it ends |
 | 1 Jan 2027 | Pick free time by tapping a start and an end |
 | 1 Jan 2027 | Added Ask to post for teammates who have not posted |
