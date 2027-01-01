@@ -88,6 +88,9 @@
     cursor:pointer;background:var(--card);color:var(--slotink)}
   .slot.hour{font-weight:700}
   .slot.on{background:var(--sel);border-color:var(--sel);color:#fff}
+  .slot.anchor{outline:2px dashed var(--accent);outline-offset:2px}
+  .slothint{font-size:13px;margin:-4px 0 8px;color:var(--ink)}
+  .slothint a{margin-left:6px}
   .slot:hover{border-color:var(--free)}
   .multi{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
   .multi .lbl{font-size:13px;color:var(--muted);margin-right:2px}
@@ -300,7 +303,7 @@
 
     <div class="card">
       <div class="row"><h2>Your availability</h2><span id="myStatus" class="status st-none">Not posted</span></div>
-      <p class="sub">Tap the half-hour slots you're free (drag across to select several). Tap again to clear.</p>
+      <p class="sub">Tap the time you're free from, then the last half hour you're free – everything in between is selected. To clear, do the same starting on a green slot. You can also drag.</p>
       <div class="row">
         <button class="chip" onclick="quick(9*60,13*60)">Morning 09–13</button>
         <button class="chip" onclick="quick(14*60,18*60)">Afternoon 14–18</button>
@@ -309,6 +312,7 @@
         <button class="chip" onclick="clearSel()">Clear</button>
       </div>
       <div id="slots" class="slots"></div>
+      <p class="slothint hidden" id="slotHint"></p>
       <div class="addrange">Or add a range: <select id="rFrom"></select> to <select id="rTo"></select>
         <button class="chip" onclick="addRange()">+ Add</button></div>
       <p class="summary" id="summary"></p>
@@ -635,20 +639,55 @@ function loadDay(){
 function buildSlots(){
   var g = $('slots');
   g.innerHTML = SLOTS.map(function(s, i){ return '<div class="slot'+(s%60===0?' hour':'')+'" data-i="'+i+'">'+hhmm(s)+'</div>'; }).join('');
-  var mode = null;
-  function apply(i){ if (mode) sel.add(i); else sel.delete(i); markSlot(i); changed(); }
+  var mode = null, down = null, dragging = false;
+  function apply(i){ if (mode) sel.add(i); else sel.delete(i); markSlot(i); }
   g.addEventListener('pointerdown', function(e){
     var c = e.target.closest('.slot'); if (!c) return;
     if (!me()) { toast('Select your name at the top first.', true); return; }
-    var i = +c.dataset.i; mode = !sel.has(i); apply(i);
+    down = +c.dataset.i; dragging = false;
   });
   g.addEventListener('pointermove', function(e){
-    if (mode === null) return;
+    if (down === null) return;
     var el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest ? el.closest('.slot') : null;
-    if (c) { var i = +c.dataset.i; if (sel.has(i) !== mode) apply(i); }
+    if (!c) return;
+    var i = +c.dataset.i;
+    if (!dragging) { if (i === down) return; dragging = true; endAnchor(); mode = !sel.has(down); apply(down); }   // moved to another slot: it's a drag
+    if (sel.has(i) !== mode) { apply(i); changed(); }
   });
-  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ window.addEventListener(ev, function(){ mode = null; }); });
+  g.addEventListener('pointerup', function(e){
+    if (down !== null && !dragging) tapSlot(down);
+    else if (dragging) changed();
+    down = null; dragging = false; mode = null;
+  });
+  ['pointercancel','pointerleave'].forEach(function(ev){ g.addEventListener(ev, function(){ if (dragging) changed(); down = null; dragging = false; mode = null; }); });
 }
+/* Tap a start, then an end: everything in between takes the start's new state (selected, or cleared). */
+var anchor = null, anchorMode = true;
+function tapSlot(i){
+  if (anchor === null) {
+    anchorMode = !sel.has(i); anchor = i;
+    if (anchorMode) sel.add(i); else sel.delete(i);
+    markSlot(i); markAnchor(); changed(); return;
+  }
+  if (i === anchor) {   // same slot again: undo and stop
+    if (anchorMode) sel.delete(i); else sel.add(i);
+    markSlot(i); endAnchor(); changed(); return;
+  }
+  var a = Math.min(anchor, i), b = Math.max(anchor, i);
+  for (var k = a; k <= b; k++) { if (anchorMode) sel.add(k); else sel.delete(k); markSlot(k); }
+  endAnchor(); changed();
+}
+function markAnchor(){
+  document.querySelectorAll('.slot.anchor').forEach(function(c){ c.classList.remove('anchor'); });
+  var h = $('slotHint');
+  if (anchor === null) { h.classList.add('hidden'); return; }
+  var c = document.querySelector('.slot[data-i="' + anchor + '"]'); if (c) c.classList.add('anchor');
+  h.innerHTML = (anchorMode ? 'From <b>' + hhmm(SLOTS[anchor]) + '</b> – now tap the last half hour you\'re free.'
+                            : 'Clearing from <b>' + hhmm(SLOTS[anchor]) + '</b> – now tap where to stop.') +
+    ' <a href="#" onclick="endAnchor();return false">Just this slot</a>';
+  h.classList.remove('hidden');
+}
+function endAnchor(){ anchor = null; markAnchor(); }
 function markSlot(i){ var c = document.querySelector('.slot[data-i="'+i+'"]'); if (c) c.classList.toggle('on', sel.has(i)); }
 function paintSlots(){ SLOTS.forEach(function(_, i){ markSlot(i); }); }
 function buildRangeSelects(){
@@ -659,9 +698,9 @@ function buildRangeSelects(){
 function addRange(){ var f = +$('rFrom').value, t = +$('rTo').value; if (t <= f) { toast('"To" must be after "From".', true); return; } quick(f, t); }
 function quick(f, t){
   if (!me()) { toast('Select your name at the top first.', true); return; }
-  SLOTS.forEach(function(s, i){ if (s >= f && s + 30 <= t) sel.add(i); }); paintSlots(); changed();
+  endAnchor(); SLOTS.forEach(function(s, i){ if (s >= f && s + 30 <= t) sel.add(i); }); paintSlots(); changed();
 }
-function clearSel(){ sel.clear(); paintSlots(); changed(); }
+function clearSel(){ endAnchor(); sel.clear(); paintSlots(); changed(); }
 function changed(){ dirty = true; summarize(); renderTeam(); }
 function summarize(){
   var ws = windowsFromSel(), total = ws.reduce(function(a, w){ return a + w[1] - w[0]; }, 0) / 60;
@@ -680,6 +719,7 @@ function summarize(){
   $('btnNot').textContent = n > 1 ? 'Not available these ' + n + ' days' : one ? 'Not available on ' + niceDate(one) : 'Not available this day';
 }
 function applyMine(){
+  if ($('slotHint')) endAnchor();
   sel.clear();
   var mine = day && me() ? day.data[me()] : null;
   if (mine && !mine.notAvailable) {
