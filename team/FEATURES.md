@@ -2,7 +2,7 @@
 
 The team app for Enjinia Resolved Krafts: https://enjiniaresolvedkrafts.com/team/
 
-Last updated: 31 Dec 2026
+Last updated: 1 Jan 2027
 
 ## Sign-in
 - Sign in with your team email and a 6-digit code sent by email. No password.
@@ -39,6 +39,7 @@ Last updated: 31 Dec 2026
 - **Log time** fills in the work log form for that task.
 - See tasks completed in the last 7 days, and reopen them.
 - Admins can update any task.
+- **Phone notifications** with your pending tasks each morning. Turn them on for each phone.
 
 ## General
 - Works on phones and computers, and can be added to the home screen.
@@ -49,6 +50,7 @@ Last updated: 31 Dec 2026
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Added phone notifications for pending tasks |
 | 31 Dec 2026 | Added an Add task form to Pending tasks |
 | 31 Dec 2026 | Log work asks for time taken instead of start and end times |
 | 30 Dec 2026 | Faster start, and long lists of free times now fit on phones |
