@@ -16,6 +16,7 @@ Last updated: 1 Jan 2027
 - Update or remove your posting.
 - Post for several days at once: Tomorrow, Rest of this week, Next 7 days or Pick dates.
 - Pick dates has a 3-week calendar, drag to select and Skip Sundays. Up to 31 days at a time.
+- Leave out the day on screen, so you can post leave that starts later.
 - Team timeline: a bar for each person's free time, the current time, and how many are free together each hour.
 - **Free now** and **Best time to meet** suggestions.
 
@@ -50,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | The day on screen can be left out, and notification on/off and sign-out fixed |
 | 1 Jan 2027 | Added phone notifications for pending tasks |
 | 31 Dec 2026 | Added an Add task form to Pending tasks |
 | 31 Dec 2026 | Log work asks for time taken instead of start and end times |
