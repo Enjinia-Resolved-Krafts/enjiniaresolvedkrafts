@@ -51,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Each time box now shows when it ends |
 | 1 Jan 2027 | Pick free time by tapping a start and an end |
 | 1 Jan 2027 | Added Ask to post for teammates who have not posted |
 | 1 Jan 2027 | Faster opening, alerts for new tasks, and the completed tasks list removed |
