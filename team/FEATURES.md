@@ -10,7 +10,7 @@ Last updated: 1 Jan 2027
 - Only people in the team list can sign in.
 
 ## Availability
-- Tap a start and an end to fill every half hour between them, or drag. Slots run from 08:00 to 23:00.
+- Tap a start and an end to fill every half hour between them. Slots run from 08:00 to 23:00.
 - Quick buttons: Morning, Afternoon, Evening, Full day, Clear. You can also add a time range.
 - Mark a day as **Not available**.
 - Update or remove your posting.
@@ -51,6 +51,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Time boxes are now tap only, because dragging could pick the wrong times |
 | 1 Jan 2027 | The animated ERK logo fills the screen while the app loads |
 | 1 Jan 2027 | Each time box now shows when it ends |
 | 1 Jan 2027 | Pick free time by tapping a start and an end |
