@@ -120,6 +120,8 @@
   .tl .tr{padding:8px 0;border-bottom:1px solid var(--line)}
   .tl .tn{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
   .tl .tn .me{color:var(--navyink);font-weight:600}
+  .tl .tn .tnr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  button.b.sm.ask{padding:3px 9px;font-size:12px;border-radius:7px}
   .tl .tt{font-size:12px;color:var(--freetxt);font-variant-numeric:tabular-nums;text-align:right}
   .tl .bar{position:relative;height:12px;background:var(--track);border-radius:4px;margin-top:6px}
   .tl .bar i{position:absolute;top:0;bottom:0;background:var(--free);border-radius:4px}
@@ -801,6 +803,27 @@ function teamRows(){
     return {name: m, windows: d.windows, notAvailable: d.notAvailable, posted: d.posted, notes: d.notes};
   });
 }
+/* "Ask to post": nudge a teammate who has not posted for the day shown */
+var asked = {};
+function askBtn(name){
+  if (name === me() || curDate < boot.today) return '';
+  var k = curDate + '|' + name;
+  if (asked[k]) return '<span class="sub" style="margin:0;font-size:12px">Asked ✓</span>';
+  return '<button class="b sm ask" data-n="' + esc(name) + '" onclick="askPost(this)">Ask to post</button>';
+}
+function askPost(btn){
+  var name = btn.getAttribute('data-n'), ds = curDate;
+  btn.disabled = true; btn.textContent = 'Asking…';
+  call('askToPost', {member: name, date: ds}).then(function(r){
+    asked[ds + '|' + name] = true; renderTeam();
+    toast('Asked ' + name.split(' ')[0] + ' – a notification was sent to their phone.');
+  }).catch(function(e){
+    var m = errMsg(e);
+    if (/already asked/.test(m)) { asked[ds + '|' + name] = true; renderTeam(); }
+    else { btn.disabled = false; btn.textContent = 'Ask to post'; }
+    toast(m, true);
+  });
+}
 function renderTeam(){
   if (!day) return;
   renderMeets();
@@ -816,7 +839,7 @@ function renderTeam(){
   rows.forEach(function(r){
     var total = r.windows.reduce(function(a, w){ return a + w[1] - w[0]; }, 0) / 60;
     var right = r.notAvailable ? '<span class="status st-no">Not available</span>'
-      : !r.posted ? '<span class="status st-none">Not posted</span>'
+      : !r.posted ? '<span class="tnr"><span class="status st-none">Not posted</span>' + askBtn(r.name) + '</span>'
       : '<span class="tt">' + r.windows.map(function(w){ return hhmm(w[0]) + '–' + hhmm(w[1]); }).join(', ') + ' · ' + fmtH(total) + (r.draft ? ' *' : '') + '</span>';
     var segs = r.notAvailable ? '' : r.windows.map(function(w){
       return '<i style="left:' + pct(w[0]) + '%;width:' + (pct(w[1]) - pct(w[0])).toFixed(2) + '%" title="' + esc(r.name) + ' · free ' + hhmm(w[0]) + '–' + hhmm(w[1]) + '"></i>';
