@@ -165,6 +165,8 @@
   .pushbox .pt{flex:1;min-width:200px;font-size:14px}
   .pushbox .pt b{display:block;margin-bottom:2px}
   .pushbox .pt span{color:var(--muted);font-size:13px}
+  .pushbox.mini{padding:6px 12px;font-size:13px;color:var(--muted);gap:8px}
+  .pushbox.mini a{font-size:13px}
   .addtask{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px;background:var(--head)}
   .durs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
   .durs .hrs{font-size:16px;margin-left:4px}
@@ -193,8 +195,6 @@
   select.tstat{font:inherit;font-size:13px;padding:6px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
   select.tstat.s-ip{border-color:var(--accent)}
   select.tstat.s-oh{border-color:var(--warnb)}
-  .donehd{font-size:14px;margin:18px 0 4px;color:var(--muted);font-weight:600}
-  ul.logs li.dtask .t{text-decoration:line-through;opacity:.75}
   .twocol{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
   /* toast + overlay */
   #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);opacity:0;max-width:min(92vw,520px);
@@ -426,7 +426,6 @@
           <div class="stat"><b id="tLeft">–</b><span>estimated hours left</span></div>
         </div>
         <ul class="logs" id="myTasks"><li class="empty">Loading…</li></ul>
-        <div id="doneWrap" class="hidden"><div class="donehd">Recently completed (last 7 days)</div><ul class="logs" id="doneTasks"></ul></div>
       </div>
       <div class="card">
         <h2>Other open tasks</h2>
@@ -522,9 +521,10 @@ function init(){
 }
 function start(){
   showApp();
-  busy(true); SLOTS = [];
-  call('getBootstrap').then(function(b){
+  busy(true); SLOTS = []; workReady = false; workP = null;
+  call('getBootstrap', {light: true}).then(function(b){
     boot = b;
+    boot.pending = []; boot.done = []; boot.categories = []; boot.statuses = []; boot.projects = [];   // filled by loadWork()
     for (var m = b.dayStart; m < b.dayEnd; m += 30) SLOTS.push(m);
     var ms = $('member');   // identity comes from the Google sign-in (server side); no name picker
     ms.innerHTML = '<option>' + esc(b.me) + '</option>'; ms.value = b.me;
@@ -533,8 +533,8 @@ function start(){
     greet();
     preDay = b.day || null;   // today's availability arrives with the first trip
     setDate(b.today);
-    if (b.logs) { fillPending(); renderLogs(b.logs); } else loadLogs();
-    if (location.hash === '#tasks') showTab('tasks');
+    if (location.hash === '#tasks') showTab('tasks');   // showTab starts loading that data
+    else setTimeout(loadWork, 400);   // Availability first; the other tabs' data follows quietly
     renderPush(); refreshPush();
   }).catch(function(e){
     busy(false);
@@ -608,6 +608,7 @@ function showTab(t){
   $('pageTasks').classList.toggle('hidden', t !== 'tasks');
   $('tabTasks').classList.toggle('on', t === 'tasks');
   window.scrollTo(0, 0);
+  if ((t === 'log' || t === 'tasks') && boot && !workReady) loadWork();
 }
 
 /* ---------- availability ---------- */
@@ -857,10 +858,36 @@ function renderTeam(){
 }
 
 /* ---------- log work ---------- */
-function buildLogForm(){
+function fillLists(){   // dropdowns that need the work data
+  var c = $('lCat').value, st = $('lStatus').value;
   $('lCat').innerHTML = '<option value="">—</option>' + boot.categories.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('');
   $('lStatus').innerHTML = '<option value="">—</option>' + boot.statuses.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('');
   $('projList').innerHTML = boot.projects.map(function(p){ return '<option value="'+esc(p)+'">'; }).join('');
+  if (c) $('lCat').value = c; if (st) $('lStatus').value = st;
+}
+/* Log work + Pending tasks data: fetched once, after Availability is on screen (or when one of those tabs is opened). */
+var workP = null, workReady = false;
+function loadWork(){
+  if (workReady || workP) return workP;
+  $('logs').innerHTML = '<li class="empty">Loading…</li>';
+  $('myTasks').innerHTML = '<li class="empty">Loading…</li>';
+  workP = call('getWorkData').then(function(w){
+    boot.pending = w.pending || []; boot.done = w.done || [];
+    boot.categories = w.categories || []; boot.statuses = w.statuses || []; boot.projects = w.projects || [];
+    workReady = true; workP = null;
+    fillLists(); fillPending(); renderLogs(w.logs);
+    if (!$('addTask').classList.contains('hidden') && !$('nCat').value)
+      $('nCat').innerHTML = '<option value="">—</option>' + boot.categories.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
+  }).catch(function(e){
+    workP = null;
+    var m = errMsg(e); if (/AUTH: /.test(m)) return;
+    var retry = '<li class="empty">Could not load: ' + esc(m) + ' <a href="#" onclick="loadWork();return false">Try again</a></li>';
+    $('logs').innerHTML = retry; $('myTasks').innerHTML = retry;
+  });
+  return workP;
+}
+function buildLogForm(){
+  fillLists();
   fillPending();
   $('lDate').value = boot.today;
   $('lDurH').innerHTML = Array.apply(null, Array(13)).map(function(_, h){ return '<option value="' + h + '">' + h + ' h</option>'; }).join('');
@@ -953,12 +980,18 @@ function renderPush(){
   else if (!pushSupported()) { el.classList.add('hidden'); return; }
   else if (Notification.permission === 'denied') h = '<div class="pt"><b>🔕 Notifications are blocked</b><span>Allow notifications for this site in your phone or browser settings, then reload.</span></div>';
   else if (Notification.permission === 'granted' && pushMine()) { on = true;
-    h = '<div class="pt"><b>🔔 Notifications are on for this phone</b><span>You\'ll get your pending works each morning (if the admin has ticked you in Team Setup).</span></div>' +
-      '<button class="b sm" onclick="testPush()">Send a test</button><button class="b sm ghost" onclick="disablePush()">Turn off</button>'; }
-  else h = '<div class="pt"><b>🔔 Get your pending works on this phone every morning</b><span>' + (isStandalone() ? '' : 'Tip: install this app first (browser menu → Install app / Add to Home screen). ') + 'Tap Turn on and allow notifications.</span></div>' +
+    if (!pushOpen) {   // already on: keep it to one small line
+      el.innerHTML = '<span>🔔 Notifications are on</span><a href="#" onclick="pushOpen=true;renderPush();return false">Manage</a>';
+      el.classList.remove('hidden'); el.classList.add('on', 'mini'); return;
+    }
+    h = '<div class="pt"><b>🔔 Notifications are on for this phone</b><span>You\'ll be told when new work is assigned to you, and get your pending works at your reminder time (if the admin has ticked you in Team Setup).</span></div>' +
+      '<button class="b sm" onclick="testPush()">Send a test</button><button class="b sm ghost" onclick="disablePush()">Turn off</button>' +
+      '<a href="#" onclick="pushOpen=false;renderPush();return false">Hide</a>'; }
+  else h = '<div class="pt"><b>🔔 Get notified on this phone</b><span style="display:block">When new work is assigned to you, and a daily list of your pending works.</span><span>' + (isStandalone() ? '' : 'Tip: install this app first (browser menu → Install app / Add to Home screen). ') + 'Tap Turn on and allow notifications.</span></div>' +
     '<button class="b sm navy" onclick="enablePush()">Turn on notifications</button>';
-  el.innerHTML = h; el.classList.remove('hidden'); el.classList.toggle('on', on);
+  el.innerHTML = h; el.classList.remove('hidden', 'mini'); el.classList.toggle('on', on);
 }
+var pushOpen = false;   // show the full notifications card even when already on
 function enablePush(){
   if (!pushSupported()) { renderPush(); return; }
   busy(true);
@@ -968,7 +1001,7 @@ function enablePush(){
   }).then(function(t){
     if (!t) throw new Error('Could not get a notification token. Please try again.');
     return call('savePushToken', { token: t, platform: pushPlatform() }).then(function(){ lsSet('erk_push', t); lsSet('erk_push_who', me()); });   // "on" only once the script has saved it
-  }).then(function(){ busy(false); renderPush(); toast('Notifications are on for this phone. 🔔'); })
+  }).then(function(){ busy(false); pushOpen = false; renderPush(); toast('Notifications are on for this phone. 🔔'); })
     .catch(function(e){ busy(false); lsSet('erk_push', null); lsSet('erk_push_who', null); renderPush(); toast('Notifications are not on yet: ' + errMsg(e) + ' Please try again.', true); });
 }
 function disablePush(){
@@ -1019,14 +1052,6 @@ function renderTasks(mine, other){
   var left = mine.reduce(function(t, p){ return t + (p.left != null ? p.left : Math.max(0, p.est - p.logged)); }, 0);
   $('tCount').textContent = mine.length; $('tLeft').textContent = fmtH(left);
   $('tabTasks').textContent = 'Pending tasks' + (mine.length ? ' (' + mine.length + ')' : '');
-  var done = (boot.done || []).filter(function(p){ return p.assigned === me() || boot.admin; })
-    .sort(function(a, b){ return a.completedOn < b.completedOn ? 1 : -1; });
-  $('doneWrap').classList.toggle('hidden', !done.length);
-  $('doneTasks').innerHTML = done.map(function(p){
-    return '<li class="ptask dtask"><div class="lt"><div class="t">' + esc(p.task) + '</div><div class="m">' +
-      [p.assigned !== me() ? (p.assigned || 'Unassigned') : '', p.project, 'Completed ' + niceDate(p.completedOn), p.logged ? fmtH(p.logged) + ' logged' : ''].filter(Boolean).map(esc).join(' · ') +
-      '</div></div><div class="tact">' + (canEdit(p) ? '<button class="b sm" onclick="reopen(' + boot.done.indexOf(p) + ')">Reopen</button>' : '') + '</div></li>';
-  }).join('');
 }
 
 /* ---------- task status ---------- */
@@ -1048,11 +1073,6 @@ function pickUp(i){
   var p = boot.pending[i]; if (!p) return;
   if (!confirm('Pick up "' + p.task + '"? It will be assigned to you and set to In Progress.')) return;
   updateTask({row: p.row, task: p.task, pickUp: true}, '"' + p.task + '" is now assigned to you.');
-}
-function reopen(i){
-  var p = (boot.done || [])[i]; if (!p) return;
-  if (!confirm('Reopen "' + p.task + '"? It will go back to In Progress.')) return;
-  updateTask({row: p.row, task: p.task, status: 'In Progress'}, '"' + p.task + '" reopened.');
 }
 function logFor(i){
   var p = boot.pending[i]; if (!p) return;
