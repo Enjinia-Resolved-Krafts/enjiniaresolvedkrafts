@@ -84,7 +84,7 @@
   .seg button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;cursor:pointer;color:var(--muted)}
   .seg button.on{background:var(--accent);color:var(--onaccent)}
   /* my grid */
-  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;user-select:none;touch-action:pan-y;margin:12px 0}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;user-select:none;touch-action:manipulation;margin:12px 0}
   .slot{border:1px solid var(--slotb);border-radius:8px;padding:9px 0;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;
     cursor:pointer;background:var(--card);color:var(--slotink)}
   .slot.hour{font-weight:700}
@@ -655,27 +655,11 @@ function loadDay(){
 function buildSlots(){
   var g = $('slots');
   g.innerHTML = SLOTS.map(function(s, i){ return '<div class="slot'+(s%60===0?' hour':'')+'" data-i="'+i+'" title="'+hhmm(s)+'–'+hhmm(s+30)+'">'+hhmm(s)+'<small>to '+hhmm(s+30)+'</small></div>'; }).join('');
-  var mode = null, down = null, dragging = false;
-  function apply(i){ if (mode) sel.add(i); else sel.delete(i); markSlot(i); }
-  g.addEventListener('pointerdown', function(e){
+  g.addEventListener('click', function(e){   // taps only: start box, then end box
     var c = e.target.closest('.slot'); if (!c) return;
     if (!me()) { toast('Select your name at the top first.', true); return; }
-    down = +c.dataset.i; dragging = false;
+    tapSlot(+c.dataset.i);
   });
-  g.addEventListener('pointermove', function(e){
-    if (down === null) return;
-    var el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest ? el.closest('.slot') : null;
-    if (!c) return;
-    var i = +c.dataset.i;
-    if (!dragging) { if (i === down) return; dragging = true; endAnchor(); mode = !sel.has(down); apply(down); }   // moved to another slot: it's a drag
-    if (sel.has(i) !== mode) { apply(i); changed(); }
-  });
-  g.addEventListener('pointerup', function(e){
-    if (down !== null && !dragging) tapSlot(down);
-    else if (dragging) changed();
-    down = null; dragging = false; mode = null;
-  });
-  ['pointercancel','pointerleave'].forEach(function(ev){ g.addEventListener(ev, function(){ if (dragging) changed(); down = null; dragging = false; mode = null; }); });
 }
 /* Tap a start, then an end: everything in between takes the start's new state (selected, or cleared). */
 var anchor = null, anchorMode = true;
