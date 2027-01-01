@@ -38,9 +38,8 @@ Last updated: 1 Jan 2027
 - Change a task's status: Not Started, In Progress, On Hold or Completed.
 - Pick up an unassigned task.
 - **Log time** fills in the work log form for that task.
-- See tasks completed in the last 7 days, and reopen them.
 - Admins can update any task.
-- **Phone notifications** with your pending tasks each morning. Turn them on for each phone.
+- **Phone notifications** when you are given a task, plus a daily list of your pending tasks. Turn on for each phone.
 
 ## General
 - Works on phones and computers, and can be added to the home screen.
@@ -51,6 +50,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 1 Jan 2027 | Faster opening, alerts for new tasks, and the completed tasks list removed |
 | 1 Jan 2027 | Notifications also show while the app is open |
 | 1 Jan 2027 | The day on screen can be left out, and notification on/off and sign-out fixed |
 | 1 Jan 2027 | Added phone notifications for pending tasks |
