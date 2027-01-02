@@ -40,7 +40,7 @@ Last updated: 2 Jan 2027
 - Change a task's status: Not Started, In Progress, On Hold or Completed.
 - Pick up an unassigned task.
 - **Log time** on your own tasks fills in the work log form.
-- Admins can update any task.
+- Admins can update any task. The app asks them to confirm before changing the status of a task that is not theirs.
 - **Phone notifications** when you are given a task, plus a daily list of your pending tasks. Turn on for each phone.
 
 ## General
@@ -52,6 +52,7 @@ Last updated: 2 Jan 2027
 
 | Date | Change |
 |---|---|
+| 2 Jan 2027 | Admins are asked to confirm before changing the status of a task that is not theirs |
 | 2 Jan 2027 | Filter other open tasks by person, and Log time now shows only on your own tasks |
 | 1 Jan 2027 | Time boxes are now tap only, because dragging could pick the wrong times |
 | 1 Jan 2027 | The animated ERK logo fills the screen while the app loads |
