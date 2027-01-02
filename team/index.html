@@ -212,6 +212,8 @@
   .splash{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .3s}
   .splash.out{opacity:0;pointer-events:none}
   .splash img{width:min(80vw,420px);height:auto;color:#888;font:14px system-ui,sans-serif}
+  .ofilter{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+  .ofilter select{flex:0 1 240px}
   .busy{position:fixed;inset:0;background:var(--veil);display:none;align-items:center;justify-content:center;z-index:40}
   .busy.show{display:flex}
   .spin{width:34px;height:34px;border:3px solid var(--spin);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite}
@@ -442,6 +444,7 @@
       <div class="card">
         <h2>Other open tasks</h2>
         <p class="sub">Everything else still open in the team, including unassigned tasks.</p>
+        <label class="ofilter">Show: <select id="otherWho" onchange="otherWhoChanged()"><option value="">Everyone</option></select></label>
         <ul class="logs" id="otherTasks"><li class="empty">Loading…</li></ul>
       </div>
     </div>
@@ -989,7 +992,7 @@ function taskItems(list, showWho){
       '<div class="m">' + (p.priority ? '<span class="prio ' + esc(p.priority) + '">' + esc(p.priority) + '</span> ' : '') +
       [who, p.project, edit ? '' : st, hrs].filter(Boolean).map(esc).join(' · ') + '</div>' +
       (p.est ? '<div class="pbar' + (p.logged > p.est ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
-      '<div class="tact">' + ctl + '<button class="b sm" onclick="logFor(' + idx + ')">Log time</button></div></li>';
+      '<div class="tact">' + ctl + (showWho ? '' : '<button class="b sm" onclick="logFor(' + idx + ')">Log time</button>') + '</div></li>';
   }).join('');
 }
 /* ---------- phone notifications (Firebase Cloud Messaging) ---------- */
@@ -1109,9 +1112,27 @@ function submitTask(){
       toast('"' + t + '" added' + (who && who !== me() ? ' for ' + who : who ? '' : ' (unassigned)') + '.');
     }).catch(function(e){ busy(false); toast(errMsg(e), true); });
 }
+/* Other open tasks: filter by person */
+var lastOther = [];
+function whoOf(p){ return String(p.assigned || '').split(/,|&|\band\b/i).map(function(x){ return x.trim(); }).filter(Boolean); }
+function otherWhoChanged(){ store('erk_other_who', $('otherWho').value); renderOther(); }
+function renderOther(){
+  var f = $('otherWho'), want = f.value || store('erk_other_who') || '';
+  var count = function(n){ return lastOther.filter(function(p){ return n === '-' ? !whoOf(p).length : whoOf(p).some(function(w){ return w.toLowerCase() === n.toLowerCase(); }); }).length; };
+  var names = (boot.members || []).filter(function(n){ return n !== me(); });
+  f.innerHTML = '<option value="">Everyone (' + lastOther.length + ')</option>' +
+    names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + ' (' + count(n) + ')</option>'; }).join('') +
+    '<option value="-">Unassigned (' + count('-') + ')</option>';
+  f.value = want; if (f.value !== want) f.value = '';
+  var v = f.value, list = !v ? lastOther : lastOther.filter(function(p){
+    return v === '-' ? !whoOf(p).length : whoOf(p).some(function(w){ return w.toLowerCase() === v.toLowerCase(); });
+  });
+  $('otherTasks').innerHTML = list.length ? taskItems(list, true)
+    : '<li class="empty">' + (v ? 'No open tasks ' + (v === '-' ? 'without an owner.' : 'for ' + esc(v) + '.') : 'No other open tasks.') + '</li>';
+}
 function renderTasks(mine, other){
   $('myTasks').innerHTML = mine.length ? taskItems(mine, false) : '<li class="empty">No open tasks assigned to you. 🎉</li>';
-  $('otherTasks').innerHTML = other.length ? taskItems(other, true) : '<li class="empty">No other open tasks.</li>';
+  lastOther = other; renderOther();
   var left = mine.reduce(function(t, p){ return t + (p.left != null ? p.left : Math.max(0, p.est - p.logged)); }, 0);
   $('tCount').textContent = mine.length; $('tLeft').textContent = fmtH(left);
   $('tabTasks').textContent = 'Pending tasks' + (mine.length ? ' (' + mine.length + ')' : '');
