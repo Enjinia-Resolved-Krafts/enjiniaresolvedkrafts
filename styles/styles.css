@@ -813,6 +813,8 @@ footer { border-top: 1px solid var(--line); }
 .footer-bottom {
   border-top: 1px solid var(--line);
   padding: 1.2rem 0;
+  /* Keeps the text clear of the floating WhatsApp button on every screen width. */
+  padding-right: max(0px, 5.5rem - max(1.25rem, (100vw - var(--container)) / 2));
   display: flex;
   justify-content: space-between;
   gap: 1rem;

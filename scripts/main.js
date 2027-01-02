@@ -711,4 +711,9 @@
   lightboxControls();
   reveals();
   mobileNav();
+
+  /* Footer year. The page carries a written year for browsers without
+     JavaScript; this moves it forward every January. */
+  var yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = String(Math.max(2027, new Date().getFullYear()));
 })();
