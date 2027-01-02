@@ -422,7 +422,7 @@
     <div class="twocol">
       <div class="card">
         <div class="row"><h2>Assigned to you</h2><span class="spacer"></span><button class="b sm navy" id="addTaskBtn" onclick="toggleAddTask()">+ Add task</button></div>
-        <p class="sub">Open tasks from Pending Works. Tap “Log time” to log hours against a task.</p>
+        <p class="sub">Your open tasks from Pending Works.</p>
         <div id="addTask" class="addtask hidden">
           <label class="f">Task<input id="nTask" maxlength="200" placeholder="e.g. New Year greeting poster"></label>
           <div class="grid2" style="margin-top:10px">
@@ -1150,7 +1150,10 @@ function updateTask(args, okMsg, el, prev){
 function setStatus(i, el){
   var p = boot.pending[i]; if (!p) return;
   var v = el.value, prev = p.status || 'Not Started';
-  if (v === 'Completed' && !confirm('Mark "' + p.task + '" as completed?')) { el.value = prev; return; }
+  var mine = whoOf(p).some(function(w){ return w.toLowerCase() === String(me()).toLowerCase(); });
+  var ask = !mine ? 'Change "' + p.task + '" (' + (p.assigned || 'unassigned') + '\'s task) from ' + prev + ' to ' + v + '?'
+          : v === 'Completed' ? 'Mark "' + p.task + '" as completed?' : '';
+  if (ask && !confirm(ask)) { el.value = prev; return; }
   updateTask({row: p.row, task: p.task, status: v}, v === 'Completed' ? '"' + p.task + '" completed. Well done! 🎉' : 'Status updated to ' + v + '.', el, prev);
 }
 function pickUp(i){
