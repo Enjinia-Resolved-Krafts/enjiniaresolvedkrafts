@@ -11,7 +11,7 @@ Last updated: 2 Jan 2027
 
 ## Availability
 - Tap a start and an end to fill every half hour between them. Slots run from 08:00 to 23:00.
-- Quick buttons: Morning, Afternoon, Evening, Full day, Clear. You can also add a time range.
+- Quick buttons: Morning, Afternoon, Evening, Full day, Clear.
 - Mark a day as **Not available**.
 - Update or remove your posting.
 - Post for several days at once: Tomorrow, Rest of this week, Next 7 days or Pick dates.
@@ -52,6 +52,7 @@ Last updated: 2 Jan 2027
 
 | Date | Change |
 |---|---|
+| 2 Jan 2027 | Removed the "add a range" row, and meeting messages now show above the meeting window |
 | 2 Jan 2027 | Messages now appear at the top of the screen, green for done and red for a problem |
 | 2 Jan 2027 | Admins are asked to confirm before changing the status of a task that is not theirs |
 | 2 Jan 2027 | Filter other open tasks by person, and Log time now shows only on your own tasks |
