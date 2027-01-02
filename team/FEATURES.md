@@ -2,7 +2,7 @@
 
 The team app for Enjinia Resolved Krafts: https://enjiniaresolvedkrafts.com/team/
 
-Last updated: 1 Jan 2027
+Last updated: 2 Jan 2027
 
 ## Sign-in
 - Sign in with your team email and a 6-digit code sent by email. No password.
@@ -35,10 +35,11 @@ Last updated: 1 Jan 2027
 
 ## Pending tasks
 - See tasks assigned to you and other open tasks, with priority, progress and hours left.
+- Filter other open tasks by person, or show only unassigned ones. Your choice is remembered on that device.
 - **Add task** for yourself, a teammate or unassigned, with project, priority and estimated hours.
 - Change a task's status: Not Started, In Progress, On Hold or Completed.
 - Pick up an unassigned task.
-- **Log time** fills in the work log form for that task.
+- **Log time** on your own tasks fills in the work log form.
 - Admins can update any task.
 - **Phone notifications** when you are given a task, plus a daily list of your pending tasks. Turn on for each phone.
 
@@ -51,6 +52,7 @@ Last updated: 1 Jan 2027
 
 | Date | Change |
 |---|---|
+| 2 Jan 2027 | Filter other open tasks by person, and Log time now shows only on your own tasks |
 | 1 Jan 2027 | Time boxes are now tap only, because dragging could pick the wrong times |
 | 1 Jan 2027 | The animated ERK logo fills the screen while the app loads |
 | 1 Jan 2027 | Each time box now shows when it ends |
