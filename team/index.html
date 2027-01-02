@@ -118,8 +118,6 @@
   .st-no{background:var(--no-l);color:var(--no)}
   .st-none{background:var(--chip);color:var(--muted)}
   .st-dirty{background:var(--amber-l);color:var(--amber)}
-  .addrange{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-  .addrange select{padding:5px 8px;font-size:13px}
   /* team table */
   .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
   .tl .tr{padding:8px 0;border-bottom:1px solid var(--line)}
@@ -206,9 +204,10 @@
   /* toast + overlay */
   #toast{position:fixed;left:50%;top:12px;transform:translateX(-50%) translateY(-14px);opacity:0;width:max-content;max-width:min(92vw,520px);
     background:#1F7A45;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(16,24,40,.25);
-    transition:.25s;z-index:50;font-size:14px;line-height:1.4;pointer-events:none}
+    transition:.25s;z-index:70;font-size:14px;line-height:1.4;pointer-events:none}   /* above the meeting window (60) */
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #toast.err{background:#B3261E}
+  #toast.info{background:#3A3F47}
   .splash{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .3s}
   .splash.out{opacity:0;pointer-events:none}
   .splash img{width:min(80vw,420px);height:auto;color:#888;font:14px system-ui,sans-serif}
@@ -321,8 +320,6 @@
       </div>
       <div id="slots" class="slots"></div>
       <p class="slothint hidden" id="slotHint"></p>
-      <div class="addrange">Or add a range: <select id="rFrom"></select> to <select id="rTo"></select>
-        <button class="chip" onclick="addRange()">+ Add</button></div>
       <p class="summary" id="summary"></p>
       <div class="multi">
         <div class="row">
@@ -515,7 +512,8 @@ var toastT;
 function toast(msg, err){   // shown at the top: just under the header, or at the top of the screen when scrolled
   var t = $('toast'), h = document.querySelector('header'), b = h ? h.getBoundingClientRect().bottom : 0;
   t.style.top = Math.max(12, b + 10) + 'px';
-  t.textContent = (err ? '⚠️ ' : '✓ ') + msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(function(){ t.className = ''; }, err ? 6000 : 4500); }
+  var kind = err === 'info' ? 'info' : err ? 'err' : 'ok';   // toast(msg) = done, toast(msg, true) = problem, toast(msg, 'info') = just a note
+  t.textContent = (kind === 'err' ? '⚠️ ' : kind === 'ok' ? '✓ ' : '') + msg; t.className = 'show' + (kind === 'ok' ? '' : ' ' + kind); clearTimeout(toastT); toastT = setTimeout(function(){ t.className = ''; }, kind === 'err' ? 6000 : 4500); }
 function busy(on){ $('busy').className = 'busy' + (on ? ' show' : ''); }
 function errMsg(e){ return (e && e.message ? e.message : String(e)).replace(/^Exception:\s*/, ''); }
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
@@ -553,7 +551,7 @@ function start(){
     for (var m = b.dayStart; m < b.dayEnd; m += 30) SLOTS.push(m);
     var ms = $('member');   // identity comes from the Google sign-in (server side); no name picker
     ms.innerHTML = '<option>' + esc(b.me) + '</option>'; ms.value = b.me;
-    buildSlots(); buildRangeSelects(); buildLogForm();
+    buildSlots(); buildLogForm();
     $('date').onchange = function(){ if ($('date').value) setDate($('date').value); };
     greet();
     preDay = b.day || null;   // today's availability arrives with the first trip
@@ -695,12 +693,6 @@ function markAnchor(){
 function endAnchor(){ anchor = null; markAnchor(); }
 function markSlot(i){ var c = document.querySelector('.slot[data-i="'+i+'"]'); if (c) c.classList.toggle('on', sel.has(i)); }
 function paintSlots(){ SLOTS.forEach(function(_, i){ markSlot(i); }); }
-function buildRangeSelects(){
-  var opts = []; for (var m = boot.dayStart; m <= boot.dayEnd; m += 30) opts.push('<option value="'+m+'">'+hhmm(m)+'</option>');
-  $('rFrom').innerHTML = opts.slice(0, -1).join(''); $('rTo').innerHTML = opts.slice(1).join('');
-  $('rFrom').value = 9*60; $('rTo').value = 13*60;
-}
-function addRange(){ var f = +$('rFrom').value, t = +$('rTo').value; if (t <= f) { toast('"To" must be after "From".', true); return; } quick(f, t); }
 function quick(f, t){
   if (!me()) { toast('Select your name at the top first.', true); return; }
   endAnchor(); SLOTS.forEach(function(s, i){ if (s >= f && s + 30 <= t) sel.add(i); }); paintSlots(); changed();
@@ -741,7 +733,7 @@ function addExtra(d){ if (d > curDate && d >= boot.today && !($('skipSun').check
 function preset(k){
   var add = [];
   if (k === 'tom') add = [addDays(curDate, 1)];
-  else if (k === 'week') { var n = (7 - dow(curDate)) % 7; for (var i = 1; i <= n; i++) add.push(addDays(curDate, i)); if (!n) { toast('This day is already the end of the week (Sunday).'); return; } }
+  else if (k === 'week') { var n = (7 - dow(curDate)) % 7; for (var i = 1; i <= n; i++) add.push(addDays(curDate, i)); if (!n) { toast('This day is already the end of the week (Sunday).', 'info'); return; } }
   else if (k === '7') for (var j = 1; j <= 6; j++) add.push(addDays(curDate, j));
   var allOn = add.every(function(d){ return extra.has(d) || ($('skipSun').checked && dow(d) === 0); });
   add.forEach(function(d){ if (allOn) extra.delete(d); else addExtra(d); });
@@ -768,7 +760,7 @@ function toggleCur(){ skipCur = !skipCur; multiChanged(); }
 function calApply(d){ if (calDrag) addExtra(d); else extra.delete(d); multiChanged(); }
 function wireCal(){
   var c = $('cal');
-  c.addEventListener('pointerdown', function(e){ var d = calCell(e); if (!d) return; if (d === curDate) { calDrag = null; toggleCur(); return; } calDrag = !extra.has(d); if (calDrag && $('skipSun').checked && dow(d) === 0) { toast('"Skip Sundays" is on.'); calDrag = null; return; } calApply(d); });
+  c.addEventListener('pointerdown', function(e){ var d = calCell(e); if (!d) return; if (d === curDate) { calDrag = null; toggleCur(); return; } calDrag = !extra.has(d); if (calDrag && $('skipSun').checked && dow(d) === 0) { toast('"Skip Sundays" is on.', 'info'); calDrag = null; return; } calApply(d); });
   c.addEventListener('pointermove', function(e){
     if (calDrag === null) return;
     var el = document.elementFromPoint(e.clientX, e.clientY); if (!el || !el.closest) return;
@@ -1171,7 +1163,7 @@ function logFor(i){
   if (!$('lStatus').value && boot.statuses.indexOf('In Progress') >= 0) $('lStatus').value = 'In Progress';
   showTab('log');
   setTimeout(function(){ $('lTask').focus({preventScroll:true}); }, 100);
-  toast('Logging time for “' + p.task + '”');
+  toast('Logging time for “' + p.task + '”', 'info');
 }
 var durMin = 0;   // Time taken, in minutes
 function pickDur(m){
