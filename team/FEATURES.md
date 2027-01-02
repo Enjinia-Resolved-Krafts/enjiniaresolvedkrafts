@@ -52,6 +52,7 @@ Last updated: 2 Jan 2027
 
 | Date | Change |
 |---|---|
+| 2 Jan 2027 | Messages now appear at the top of the screen, green for done and red for a problem |
 | 2 Jan 2027 | Admins are asked to confirm before changing the status of a task that is not theirs |
 | 2 Jan 2027 | Filter other open tasks by person, and Log time now shows only on your own tasks |
 | 1 Jan 2027 | Time boxes are now tap only, because dragging could pick the wrong times |
